@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="data:,">
+  <title>What the Fire Left — Australia, 2019–2020</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Jersey+25&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; border-radius: 0 !important; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #050506; color: #e4e1dc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, p { margin: 0; }
+    a { color: inherit; text-decoration: none; }
+    button { background: transparent; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; outline: none; }
+
+    #glcanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      display: block; z-index: 0; cursor: grab;
+    }
+    #glcanvas:active { cursor: grabbing; }
+
+    .vignette {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: radial-gradient(circle at 50% 54%, rgba(5, 5, 6, 0) 26%, rgba(5, 5, 6, 0.34) 68%, rgba(4, 4, 5, 0.86) 100%);
+    }
+
+    #error-log {
+      position: fixed; top: 12px; left: 12px; z-index: 40;
+      color: #fca5a5; font-family: monospace; font-size: 11px;
+      pointer-events: none; max-width: 480px; white-space: pre-wrap;
+    }
+
+    /* Tier 1: Primary Site Masthead */
+    .masthead {
+      position: fixed; top: 32px; left: 50%; transform: translateX(-50%);
+      z-index: 12; text-align: center; pointer-events: none;
+      transition: opacity 0.45s ease;
+      white-space: nowrap;
+    }
+    .masthead-title {
+      font-family: 'Jersey 25', sans-serif; font-weight: 400;
+      font-size: clamp(54px, 6.2vw, 82px); line-height: 0.90;
+      letter-spacing: 0.02em; color: #fffaf2;
+      text-shadow: 0 0 28px rgba(255, 102, 24, 0.28), 0 2px 18px rgba(0, 0, 0, 0.95);
+    }
+    .masthead-sub {
+      margin-top: 10px;
+      font-size: 10.5px; font-weight: 400; letter-spacing: 0.24em; text-transform: uppercase;
+      color: rgba(224, 169, 96, 0.78);
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.96);
+    }
+
+    .radial-layer {
+      position: fixed; inset: 0; z-index: 12; pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+    body.is-dragging .radial-layer,
+    body.is-dragging .masthead { opacity: 0.14; }
+
+    .r-item {
+      position: fixed; pointer-events: auto;
+      display: flex; flex-direction: column;
+      transition: opacity 0.35s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.96), 0 0 6px rgba(0, 0, 0, 0.92);
+    }
+    .r-item.align-right { align-items: flex-end; text-align: right; transform: translate(-100%, -50%); }
+    .r-item.align-left  { align-items: flex-start; text-align: left; transform: translate(0, -50%); }
+
+    .radial-layer.has-focus .r-item:not(.is-active) { opacity: 0.32; }
+    .r-item.align-right.is-active { transform: translate(calc(-100% - 8px), -50%); }
+    .r-item.align-left.is-active  { transform: translate(8px, -50%); }
+
+    .r-head { display: flex; align-items: center; gap: 9px; margin-bottom: 5px; }
+    .r-item.align-right .r-head { flex-direction: row; }
+    .r-item.align-left  .r-head { flex-direction: row-reverse; }
+
+    .r-index {
+      font-size: 9.5px; font-weight: 500; letter-spacing: 0.20em; text-transform: uppercase;
+      color: rgba(224, 169, 96, 0.74); transition: color 0.25s ease; white-space: nowrap;
+    }
+    .r-ember {
+      width: 5px; height: 5px; background: rgba(224, 169, 96, 0.44);
+      transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+    }
+    .r-item.is-active .r-ember {
+      background: #ffcf8a; box-shadow: 0 0 12px rgba(255, 138, 42, 0.92); transform: scale(1.25);
+    }
+    .r-item.is-active .r-index { color: #ffcf8a; }
+
+    /* Tier 2: Main Archive Entry */
+    .r-title {
+      font-family: 'Jersey 25', sans-serif; font-weight: 400;
+      font-size: clamp(28px, 2.7vw, 38px); line-height: 0.96;
+      letter-spacing: 0.02em; color: rgba(255, 250, 242, 0.88);
+      transition: color 0.25s ease, text-shadow 0.25s ease; white-space: nowrap;
+    }
+    /* Tier 3: Appended Aerial Fragment */
+    .r-item.is-addendum .r-title {
+      font-size: clamp(22px, 2.0vw, 28px);
+      color: rgba(232, 226, 218, 0.74);
+    }
+    .r-item.is-active .r-title {
+      color: #fffaf2; text-shadow: 0 0 22px rgba(255, 118, 36, 0.48), 0 2px 14px rgba(0, 0, 0, 0.96);
+    }
+
+    .r-rule {
+      width: 18px; height: 1px; margin: 8px 0 7px;
+      background: rgba(255, 190, 118, 0.34);
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+    }
+    .r-item.is-addendum .r-rule { width: 14px; }
+    .r-item.is-active .r-rule { width: 56px; background: #e0a960; }
+    .r-item.is-addendum.is-active .r-rule { width: 42px; }
+
+    .r-sub {
+      font-size: 10px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase;
+      color: rgba(226, 220, 212, 0.58); transition: color 0.25s ease; white-space: nowrap;
+    }
+    .r-item.is-active .r-sub { color: rgba(255, 218, 174, 0.88); }
+
+    .r-whisper {
+      margin-top: 7px; max-width: 244px;
+      font-size: 11.5px; font-weight: 300; line-height: 1.62;
+      color: rgba(238, 234, 228, 0.84);
+      opacity: 0; max-height: 0; overflow: hidden;
+      transition: opacity 0.32s ease, max-height 0.32s ease;
+    }
+    .r-item.is-active .r-whisper { opacity: 1; max-height: 76px; }
+
+    .r-minor {
+      flex-direction: row; align-items: center; gap: 10px; padding: 6px 2px;
+      font-size: 10px; font-weight: 400; letter-spacing: 0.20em; text-transform: uppercase;
+      color: rgba(226, 222, 216, 0.58);
+    }
+    .r-minor.align-right { flex-direction: row; }
+    .r-minor.align-left  { flex-direction: row-reverse; }
+    .r-minor:hover, .r-minor.is-active, .r-minor.is-on { color: #ffcf8a; }
+    .r-minor.is-on .r-ember { background: #e0a960; box-shadow: 0 0 10px rgba(224, 169, 96, 0.75); }
+
+    #note-modal {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center; padding: 28px;
+      background: rgba(5, 5, 6, 0.86);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      opacity: 0; pointer-events: none; transition: opacity 0.28s ease;
+    }
+    #note-modal.open { opacity: 1; pointer-events: auto; }
+    .note-inner {
+      width: min(500px, 90vw); text-align: center;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .note-kicker {
+      font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
+      color: rgba(224, 169, 96, 0.78); margin-bottom: 10px;
+    }
+    .note-title {
+      font-family: 'Jersey 25', sans-serif; font-size: clamp(38px, 5vw, 48px); font-weight: 400;
+      color: #fffaf2; line-height: 0.94; letter-spacing: 0.02em;
+    }
+    .note-divider { width: 36px; height: 1px; margin: 18px 0 20px; background: rgba(255, 190, 118, 0.45); }
+    .note-copy {
+      font-size: 13.5px; font-weight: 300; line-height: 1.84;
+      color: rgba(236, 232, 226, 0.86); margin-bottom: 26px;
+    }
+    .note-copy em { font-style: italic; color: #fffaf2; }
+    .note-close {
+      font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase;
+      color: rgba(224, 169, 96, 0.88); padding: 6px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      transition: color 0.16s, border-color 0.16s;
+    }
+    .note-close:hover { color: #fffaf2; border-color: rgba(255, 190, 118, 0.65); }
+    html, body { background: #050506; }
+body { animation: pageFadeIn 0.55s ease both; }
+@keyframes pageFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <canvas id="glcanvas"></canvas>
+  <div class="vignette"></div>
+  <div id="error-log"></div>
+
+  <header class="masthead">
+    <h1 class="masthead-title">What the Fire Left</h1>
+    <div class="masthead-sub">Australia · 2019–2020</div>
+  </header>
+
+  <nav class="radial-layer" id="radial-layer" aria-label="Archive Navigation">
+    <a href="what-the-fire-left.html" class="r-item align-right" id="item-ground" data-key="ground">
+      <div class="r-head"><span class="r-index">Main Archive · Ground</span><span class="r-ember"></span></div>
+      <div class="r-title">What the Fire Left</div>
+      <div class="r-rule"></div>
+      <div class="r-sub">Mogo · Cobargo · Wollemi</div>
+      <p class="r-whisper">Walk through burned streets, melted highway alloy, and surviving eucalyptus gorges once the front has passed.</p>
+    </a>
+
+    <a href="red-sky.html" class="r-item is-addendum align-left" id="item-aerial" data-key="aerial">
+      <div class="r-head"><span class="r-index">Addendum · Aerial Fragment</span><span class="r-ember"></span></div>
+      <div class="r-title">Red Sky</div>
+      <div class="r-rule"></div>
+      <div class="r-sub">Blue Mountains · AT-802F</div>
+      <p class="r-whisper">A short aerial field study attached to the archive—looking back into the smoke before the February rains arrived.</p>
+    </a>
+
+    <button type="button" class="r-item r-minor align-right" id="item-note" data-key="note">
+      <span>Archive Note</span><span class="r-ember"></span>
+    </button>
+
+    <button type="button" class="r-item r-minor align-left" id="item-sound" data-key="sound">
+      <span id="sound-label">Sound · Off</span><span class="r-ember"></span>
+    </button>
+  </nav>
+
+  <div id="note-modal" role="dialog" aria-modal="true">
+    <div class="note-inner">
+      <div class="note-kicker">Interactive Spatial Archive · NSW</div>
+      <h2 class="note-title">What the Fire Left</h2>
+      <div class="note-divider"></div>
+      <p class="note-copy">
+        <em>What the Fire Left</em> is an interactive spatial archive of Australia's 2019–2020 Black Summer. Its primary work walks at ground level through burned streets, melted fragments, and surviving eucalyptus gorges once the front has passed. Appended to the archive is <em>Red Sky</em>—a brief aerial fragment looking back into the smoke above the Blue Mountains before the February rains arrived.
+      </p>
+      <button type="button" class="note-close" id="btn-note-close">Close</button>
+    </div>
+  </div>
+
+<script>
+// =====================================================================
+// 1. WEBGL2 LIPSCHITZ-SAFE SDF AUSTRALIAN EUCALYPTUS BUSH & RESIDUAL FIRE
+// =====================================================================
+const canvas = document.getElementById('glcanvas');
+const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'high-performance' });
+const errorLog = document.getElementById('error-log');
+
+if (!gl) {
+  errorLog.textContent = 'WebGL 2.0 is required. Please open in Chrome, Edge, or Firefox.';
+}
+
+gl && gl.getExtension('EXT_color_buffer_float');
+const floatLinearExt = gl && gl.getExtension('OES_texture_float_linear');
+
+const commonCode = `
+#define saturate(x) clamp(x, 0.0, 1.0)
+#define PI 3.14159265359
+float vmax(vec3 v) { return max(max(v.x, v.y), v.z); }
+float fBox(vec3 p, vec3 b) { vec3 q = abs(p) - b; return length(max(q, 0.0)) + min(vmax(q), 0.0); }
+float fLineSegment(vec3 p, vec3 a, vec3 b) {
+    vec3 ab = b - a;
+    float t = saturate(dot(p - a, ab) / dot(ab, ab));
+    return length((ab * t + a) - p);
+}
+float fCapsule(vec3 p, vec3 a, vec3 b, float r) { return fLineSegment(p, a, b) - r; }
+float fCapsuleTaper(vec3 p, vec3 a, vec3 b, float ra, float rb) {
+    vec3 ab = b - a;
+    float t = saturate(dot(p - a, ab) / dot(ab, ab));
+    return length((ab * t + a) - p) - mix(ra, rb, t);
+}
+void pR(inout vec2 p, float a) { p = cos(a) * p + sin(a) * vec2(p.y, -p.x); }
+float pModPolar(inout vec2 p, float repetitions) {
+    float angle = 2.0 * PI / repetitions;
+    float a = atan(p.y, p.x) + angle / 2.;
+    float r = length(p);
+    float c = floor(a / angle);
+    a = mod(a, angle) - angle / 2.;
+    p = vec2(cos(a), sin(a)) * r;
+    if(abs(c) >= (repetitions / 2.0)) c = abs(c);
+    return c;
+}
+vec2 pMod2(inout vec2 p, vec2 size) {
+    vec2 c = floor((p + size * 0.5) / size);
+    p = mod(p + size * 0.5, size) - size * 0.5;
+    return c;
+}
+float plaIntersect( in vec3 ro, in vec3 rd, in vec4 p ) { return -(dot(ro,p.xyz)+p.w)/dot(rd,p.xyz); }
+float sdEllipsoid( in vec3 p, in vec3 r ) {
+    float k0 = length(p/r);
+    float k1 = length(p/(r*r));
+    return k0*(k0-1.0)/k1;
+}
+float sdEllipsoidY( in vec3 p, in vec2 r ) { return (length( p/r.xyx ) - 1.0) * r.x; }
+float smin( float a, float b, float k ) {
+    float h = max(k-abs(a-b),0.0);
+    return min(a, b) - h*h*0.25/k;
+}
+float smax( float a, float b, float k ) {
+    float h = max(k-abs(a-b),0.0);
+    return max(a, b) + h*h*0.25/k;
+}
+float gyroid(vec3 p) { return dot(sin(p), cos(p.yzx)); }
+float fbmGyroid(vec3 p) {
+    float v = gyroid(p) * 0.55;
+    v += gyroid(p * 2.13 + vec3(3.1, 1.7, 4.9)) * 0.30;
+    v += gyroid(p * 4.37 - vec3(2.4, 5.2, 1.3)) * 0.15;
+    return v;
+}
+float hash11(float p) {
+    p = fract(p * .1031);
+    p *= p + 33.33;
+    p *= p + p;
+    return fract(p);
+}
+float hash12(vec2 p) {
+    vec3 p3  = fract(vec3(p.xyx) * .1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+vec2 hash22(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973));
+    p3 += dot(p3, p3.yzx+33.33);
+    return fract((p3.xx+p3.yz)*p3.zy);
+}
+vec3 blackBodyToRGB(float temp, float brightness) {
+    vec3 res = vec3(0.0);
+    for (float i = 0.0; i < 3.0; i++) {
+        float f = 1.0 + 0.5 * i;
+        res[int(i)] += brightness * (f*f*f) / (exp((19E3 * f / temp)) - 1.0);
+    }
+    return res;
+}
+#define NON_CONST_ZERO (min(iFrame,0))
+const vec2 oz = vec2(1.0, 0.0);
+const float kGoldenRatio = 1.618;
+const float kPI = 3.14159265359;
+const float kMaxDist = 38.0;
+const float kTimeScale = 1.0;
+vec3 roughFresnel(vec3 f0, float cosA, float roughness) { return f0 + (oz.xxx - f0) * (pow(1.0 - cosA, 5.0)) * (1.0 - roughness); }
+float linearstep(float start, float end, float x) {
+    float range = end - start;
+    return saturate((x - start) / range);
+}
+vec3 fixNormalBackFacingness(vec3 rayDirWS, vec3 normalWS) {
+    normalWS -= max(0.0, dot(normalWS, rayDirWS)) * rayDirWS;
+    return normalWS;
+}
+vec2 computeParaboloidUv(vec3 dir) {
+    dir.xz /= abs(dir.y) + 1.0;
+    dir.xz = dir.xz * 0.5 + 0.5 * oz.xx;
+    return dir.xz;
+}
+float s_globalFireLife = 1.0;
+float s_time = 0.0;
+float s_pixelRand = 0.0;
+struct BurnedTimber {
+    vec3 centerWS;
+    vec3 burnDirWS;
+    float rotationY;
+    float rotationZ;
+    float logRadius;
+    float logLength;
+    float flameScale;
+    float hollowFlag;
+};
+const uint kNumLogs = 6u;
+BurnedTimber s_timbers[kNumLogs];
+const vec3 kSmolderCenterWS = vec3(0.04, 0.0, 0.02);
+const vec4 kFireStartSphere = vec4(0.15, 0.22, 0.15, 0.22);
+const vec3 kFireLightColour = vec3(1.0, 0.20, 0.034) * 0.46 / (kFireStartSphere.a*kFireStartSphere.a * 0.5);
+const vec3 kSkyColour = vec3(0.20, 0.23, 0.28) * 0.011;
+
+float diskLight(vec3 coneDirWS, vec3 dirToLightWS, float cosAngularRadius, float roughness) {
+    float vDotL = dot(coneDirWS, dirToLightWS);
+    float brdfDiskSolidAngle = 2.0*kPI*(1.0 - cos(acos(cosAngularRadius)+roughness*0.5*kPI));
+    float diskSolidAngle = 2.0*kPI*(1.0 - cosAngularRadius);
+    float brightness = (max(0.00001, diskSolidAngle)/max(0.00001, brdfDiskSolidAngle));
+    float diskVisibility = max(0.0, linearstep(
+        acos(cosAngularRadius) + 0.01 + roughness*kPI*0.5,
+        acos(cosAngularRadius) - 0.01 - roughness*kPI*0.5,
+        acos(clamp(vDotL, -1.0, 1.0))))*2.0;
+    float brdfPower = 7.0 - 6.0*(roughness);
+    diskVisibility = pow(diskVisibility, brdfPower);
+    float powIntegral = 1.0/(brdfPower + 1.0);
+    diskVisibility /= max(0.00001, powIntegral);
+    return min(1.0, diskVisibility * brightness);
+}
+vec3 computeSphereLighting(vec3 posWS, vec3 coneDirWS, float roughness, vec4 lightSphere, vec3 colour, out float visibility) {
+    vec3 posToSphereWS = lightSphere.xyz - posWS;
+    float distToSphereCenter = length(posToSphereWS);
+    float sqDistToSphere = distToSphereCenter * distToSphereCenter;
+    float sqSphereRadius = lightSphere.a * lightSphere.a;
+    float distToDisk = (1.0/max(0.001, distToSphereCenter)) * max(0.001, sqDistToSphere - sqSphereRadius);
+    float diskRadius = (lightSphere.a/distToSphereCenter)*sqrt(max(0.001, sqDistToSphere - sqSphereRadius));
+    float cosSphereAngularRadius = clamp(distToDisk/sqrt(distToDisk*distToDisk + diskRadius*diskRadius), -1.0, 1.0);
+    vec3 posToSphereDirWS = posToSphereWS/distToSphereCenter;
+    float sphereLighting = diskLight(coneDirWS, posToSphereDirWS, cosSphereAngularRadius, roughness);
+    if(distToSphereCenter < lightSphere.a) {
+        sphereLighting = mix(1.0, sphereLighting, distToSphereCenter/lightSphere.a);
+    }
+    visibility = sphereLighting;
+    return colour * sphereLighting;
+}
+vec3 computeTubeLighting(vec3 posWS, vec3 coneDirWS, float roughness, vec4 startSphere, vec4 endSphere, vec3 colour, out float visibility) {
+    vec3 startToEnd = endSphere.xyz - startSphere.xyz;
+    vec3 startToEndDir = normalize(startToEnd);
+    vec3 planeTangent = normalize(cross(startToEndDir, -coneDirWS));
+    vec3 planeNormal = normalize(cross(planeTangent, startToEndDir));
+    vec4 plane = vec4(-planeNormal, dot(startSphere.xyz, planeNormal));
+    float closestPointDistAlongRay = plaIntersect(posWS, coneDirWS, plane);
+    vec3 closesPointToTube = posWS + coneDirWS * closestPointDistAlongRay;
+    vec3 startToClosest = closesPointToTube - startSphere.xyz;
+    float closestDirProgress = saturate(dot(startToClosest, startToEnd)/dot(startToEnd, startToEnd));
+    vec3 startToPos = posWS - startSphere.xyz;
+    float closestPointProgress = saturate(dot(startToPos, startToEnd) / dot(startToEnd, startToEnd));
+    float progress = mix(closestDirProgress, closestPointProgress, roughness*roughness);
+    return computeSphereLighting(posWS, coneDirWS, roughness, mix(startSphere, endSphere, progress), colour, visibility);
+}
+vec3 computeLighting(vec3 posWS, vec3 rayDirWS, vec3 normalWS, float roughness, float ambientVis, float shadow) {
+    vec3 coneDirWS = normalize(mix(rayDirWS, normalWS, roughness*roughness*0.75));
+    vec3 coalsDiskCenter = kSmolderCenterWS - oz.yxy * 0.1;
+    vec3 coneIntersectedWithGround = posWS + coneDirWS * -(posWS.y - coalsDiskCenter.y)/(coneDirWS.y == 0.0 ? 0.0001 : coneDirWS.y);
+    float coalsDiskRadiusWS = 1.35;
+    vec3 centerToGroundPosWS = coneIntersectedWithGround - coalsDiskCenter;
+    vec3 centerToConeGroundDirWS = normalize(centerToGroundPosWS);
+    vec3 farDiskPointOnGroundWS = coalsDiskCenter + centerToConeGroundDirWS * coalsDiskRadiusWS;
+    vec3 posToCoalsDiskCenterDirWS = normalize(coalsDiskCenter - posWS);
+    float coalsDiskAngularRadius = dot(normalize(farDiskPointOnGroundWS - posWS), posToCoalsDiskCenterDirWS);
+    vec3 sky = kSkyColour / (1.0 + 0.012*dot(posWS, posWS));
+    vec3 ambient = sky;
+    vec3 groundAlbedo = vec3(0.20, 0.12, 0.04);
+    vec3 groundColour = groundAlbedo * (saturate(s_globalFireLife + 0.15)) * 0.055 * (kFireLightColour / (roughness + 1.0 + dot(centerToGroundPosWS, centerToGroundPosWS)));
+    ambient = mix(ambient, groundColour, smoothstep(0.001+roughness*1.5, -0.001-roughness*1.5, coneDirWS.y));
+    ambient += shadow * 0.17 * vec3(1.0, 0.08, 0.01) * saturate(10.0 * (s_globalFireLife*0.75 + 0.25)) * diskLight(coneDirWS, posToCoalsDiskCenterDirWS, coalsDiskAngularRadius, roughness);
+    ambient *= ambientVis;
+
+    for(uint i = 0u; i < kNumLogs; ++i) {
+        float fScale = s_timbers[i].flameScale;
+        if (fScale <= 0.05) continue;
+        float logLength = s_timbers[i].logLength;
+        vec3 logCenterWS = s_timbers[i].centerWS;
+        vec3 burnDirWS = s_timbers[i].burnDirWS;
+        float rand = kGoldenRatio * float(i);
+        float fireLife = s_globalFireLife * fScale - hash11(rand * 657.9759)*0.15;
+        vec3 flameCenterWS = logCenterWS + burnDirWS * (saturate(fireLife)*1.15 - 0.52) * logLength;
+        float sqrtFireLife = sqrt(max(0.0001, fireLife));
+        float flameHeight = max(0.12, 0.14 + fireLife*0.70) * fScale;
+        float flameRadius = (0.08 + sqrtFireLife)*0.17 * fScale;
+        flameCenterWS.y = max(flameCenterWS.y, flameRadius + 0.04);
+        vec4 fireBottomLight = vec4(flameCenterWS, max(0.07, flameRadius));
+        vec4 fireTopLight = vec4(flameCenterWS + oz.yxy * flameHeight, 0.01);
+        float lightVisibility;
+        vec3 fireLight = computeTubeLighting(posWS, coneDirWS, roughness, fireBottomLight, fireTopLight, kFireLightColour, lightVisibility);
+        float lightIntensity = sqrt(saturate(fireLife + 0.10)) * fScale;
+        ambient += shadow * fireLight * lightIntensity * (1.0 + sin(rand*2.0 - 9.0*s_time) * 0.28 + sin(rand*4.0 - 14.0*s_time)*0.18);
+    }
+    return ambient;
+}
+const float kCameraPlaneDist = 2.85;
+float kPixelConeWithAtUnitLength = 0.00;
+vec2 getScreenspaceUvFromRayDirectionWS(vec3 rayDirectionWS, vec3 cameraForwardWS, vec3 cameraUpWS, vec3 cameraRightWS, float aspectRatio) {
+    vec3 eyeToCameraPlaneCenterWS = cameraForwardWS * kCameraPlaneDist;
+    float projDist = dot(rayDirectionWS, cameraForwardWS);
+    vec3 eyeToPosOnCameraPlaneWS = (rayDirectionWS / projDist) * kCameraPlaneDist;
+    vec3 vecFromPlaneCenterWS = eyeToPosOnCameraPlaneWS - eyeToCameraPlaneCenterWS;
+    float xDist = dot(vecFromPlaneCenterWS, cameraRightWS) / aspectRatio;
+    float yDist = dot(vecFromPlaneCenterWS, cameraUpWS);
+    return vec2(xDist * 0.5 + 0.5, yDist * 0.5 + 0.5);
+}
+void computeCamera(float time, vec2 camOffset, vec2 iResolution, out vec3 rayOriginWS, out vec3 cameraForwardWS, out vec3 cameraUpWS, out vec3 cameraRightWS) {
+    kPixelConeWithAtUnitLength = (1.0 / iResolution.y) / kCameraPlaneDist;
+    float rotation = camOffset.x + time * 2.0 * kPI * 0.005;
+    rayOriginWS = vec3(-sin(rotation), 0.0, -cos(rotation)) * 1.92;
+    rayOriginWS.y = clamp(0.56 + camOffset.y + sin(time * 2.0 * kPI * 0.014) * 0.04, 0.30, 1.32);
+    vec3 target = vec3(0.0, 0.48, 0.0);
+    cameraForwardWS = normalize(target - rayOriginWS);
+    cameraRightWS = normalize(cross(oz.yxy, cameraForwardWS));
+    cameraUpWS = normalize(cross(cameraForwardWS, cameraRightWS));
+    rayOriginWS -= cameraForwardWS * kCameraPlaneDist;
+}
+`;
+
+const bufferACode = `
+const float kMatDefault = 0.0;
+const float kMatFire = 1.0;
+const float kMatWoodLog = 2.0;
+const float kMatRock = 3.0;
+const float kMatGround = 4.0;
+const float kMatCoals = 5.0;
+const float kMatEucalyptus = 6.0;
+const float kMatFoliage = 7.0;
+
+void fBurnedTimber(vec3 centerToPosLS, vec3 posWS, vec3 flameCenterWS, vec3 burnDirWS, float logRadius, float logLength, float logRand, float fireLife, float fScale, float hollowFlag, bool doVolumetric, out float logD, out float fireD, out vec4 logMaterial, out vec4 fireMaterial) {
+    float logProgress = clamp((centerToPosLS.y / logLength) * 0.5 + 0.5, 0.0, 1.0);
+
+    vec3 p = centerToPosLS;
+    p.x += sin(p.y * 2.4 + logRand * 5.0) * 0.040;
+    p.z += cos(p.y * 2.1 + logRand * 7.0) * 0.036;
+
+    float radXZ = length(p.xz);
+    float ang = atan(p.z, p.x);
+    float angFade = smoothstep(0.0, logRadius * 0.65, radXZ);
+    float flute = 1.0 + angFade * (0.075 * sin(ang * 4.0 + p.y * 1.8 + logRand * 3.0) + 0.040 * cos(ang * 6.0 - p.y * 2.4));
+    float taper = mix(1.10, 0.78, logProgress);
+    if (hollowFlag > 1.5) {
+        float rootT = exp(-max(0.0, p.y + logLength * 0.88) * 3.6);
+        float rootFins = 0.45 + 0.55 * angFade * (0.5 + 0.5 * cos(ang * 5.0 + logRand * 4.0));
+        taper += rootT * 0.72 * rootFins;
+    }
+    float r = logRadius * taper * flute;
+
+    float splin = 0.034 * sin(p.x * 11.0 + logRand * 4.0) * cos(p.z * 11.0 - logRand * 3.0)
+                + 0.018 * sin((p.x - p.z) * 15.0 + logRand * 7.0);
+    float dRad = radXZ - r;
+    float dEnd = abs(p.y) - (logLength + splin);
+    logD = smax(dRad, dEnd, 0.028);
+
+    float inCavity = 0.0;
+    if (hollowFlag > 0.5 && hollowFlag < 1.5) {
+        float innerR = r * (0.52 + 0.08 * sin(p.y * 4.0 + logRand));
+        float dCav = -(radXZ - innerR);
+        float dSplit = max(-(abs(p.z) - r * 0.42), -p.x);
+        float cavCut = min(dCav, dSplit);
+        if (cavCut > logD - 0.015) inCavity = 1.0;
+        logD = smax(logD, cavCut, 0.030);
+    } else if (hollowFlag > 1.5) {
+        float innerR = r * 0.50;
+        float dCav = -(radXZ - innerR);
+        float dSideScar = max(-(abs(p.z) - r * 0.44), -p.x);
+        float cavCut = max(min(dCav, dSideScar), -(p.y + logLength * 0.60));
+        if (cavCut > logD - 0.015) inCavity = 1.0;
+        logD = smax(logD, cavCut, 0.030);
+    }
+
+    float grain = gyroid(vec3(p.x * 16.0, p.y * 7.0, p.z * 16.0)) * 0.0055;
+    logD = (logD + grain) * 0.62;
+
+    logMaterial.x = kMatWoodLog;
+    vec2 uv = vec2(0.5 + ang / (2.0 * kPI), logLength + p.y);
+    logMaterial.yz = uv + abs(logRand) * oz.xx;
+    logMaterial.w = clamp(inCavity * 0.85 + 0.35 * (0.5 + 0.5 * sin(logProgress * 4.5 + logRand * 7.0)), 0.0, 1.0);
+
+    if(!doVolumetric || fScale <= 0.05) { fireD = kMaxDist; return; }
+    flameCenterWS += burnDirWS * (clamp(fireLife, 0.12, 1.0) * 1.10 - 0.48) * logLength;
+    vec3 flameToPosWS = posWS - flameCenterWS;
+    float flameRot = logRand*kPI + flameToPosWS.y * kPI * 2.2 - (7.5 + 2.5*hash11(logRand))*s_time;
+    float flameRotSin = sin(flameRot);
+    flameToPosWS.x += flameToPosWS.y * (0.20 + 0.09 * flameRotSin);
+    flameToPosWS.z += flameToPosWS.y * (0.08 + 0.08 * cos(flameRot));
+
+    float sqrtFireLife = sqrt(max(0.0, fireLife));
+    float flameHeight = max(0.001, (0.14 + fireLife * 0.66) * fScale);
+    float flameRadius = max(0.0001, (0.07 + sqrtFireLife) * 0.17 * fScale);
+    fireD = sdEllipsoidY(flameToPosWS - oz.yxy * flameHeight * 0.45, vec2(flameRadius, flameHeight));
+    fireD = smax(fireD, -centerToPosLS.x - logRadius * 1.15, 0.18);
+
+    float isAboveLog = (centerToPosLS.x / logRadius) * 0.5 + 0.5;
+    float pocket = 0.5 + 0.5 * sin(logProgress * 8.0 + logRand * 11.0);
+    float localFlame = pocket * max(0.0, 0.22 + fireLife * 0.60) * fScale * (max(0.0, isAboveLog) + 0.85);
+    fireD = smin(fireD, logD - min(0.10, localFlame * (0.070 + flameRotSin * 0.016)), 0.12);
+    fireMaterial.y = isAboveLog * 0.85;
+}
+
+void InitTimbers(float time, float fireBoost) {
+    float breathe = 0.72 + 0.08 * sin(time * 0.22) + 0.04 * cos(time * 0.58);
+    s_globalFireLife = clamp(breathe * fireBoost, 0.30, 1.12);
+    vec3 d; float ry, rz;
+
+    ry = 0.30 * kPI; rz = 0.49 * kPI;
+    d = oz.yxy; pR(d.xy, -rz); pR(d.xz, -ry);
+    s_timbers[0] = BurnedTimber(vec3(-0.04, 0.14, 0.04), d, ry, rz, 0.170, 0.98, 1.00, 1.0);
+
+    ry = 1.24 * kPI; rz = 0.10 * kPI;
+    d = oz.yxy; pR(d.xy, -rz); pR(d.xz, -ry);
+    s_timbers[1] = BurnedTimber(vec3(-0.66, 0.26, 0.36), d, ry, rz, 0.155, 0.42, 0.82, 2.0);
+
+    ry = -0.62 * kPI; rz = 0.46 * kPI;
+    d = oz.yxy; pR(d.xy, -rz); pR(d.xz, -ry);
+    s_timbers[2] = BurnedTimber(vec3(0.46, 0.13, -0.18), d, ry, rz, 0.102, 0.78, 0.84, 0.0);
+
+    ry = 0.86 * kPI; rz = 0.43 * kPI;
+    d = oz.yxy; pR(d.xy, -rz); pR(d.xz, -ry);
+    s_timbers[3] = BurnedTimber(vec3(0.16, 0.23, 0.30), d, ry, rz, 0.074, 0.62, 0.74, 0.0);
+
+    ry = -0.20 * kPI; rz = 0.48 * kPI;
+    d = oz.yxy; pR(d.xy, -rz); pR(d.xz, -ry);
+    s_timbers[4] = BurnedTimber(vec3(-0.92, 0.08, -0.34), d, ry, rz, 0.070, 0.66, 0.42, 0.0);
+
+    ry = 1.44 * kPI; rz = 0.47 * kPI;
+    d = oz.yxy; pR(d.xy, -rz); pR(d.xz, -ry);
+    s_timbers[5] = BurnedTimber(vec3(0.74, 0.08, 0.46), d, ry, rz, 0.060, 0.54, 0.48, 0.0);
+}
+
+float displacementFire(vec3 positionWs, float minDist, float displacementScale, float amount) {
+    float softenRadius = displacementScale * 0.5;
+    vec3 repSize = vec3(2.0, 4.2, 2.0) * displacementScale;
+    vec3 dPos = mod(positionWs + repSize * 0.5, repSize) - repSize * 0.5;
+    float radius = 1.0 * displacementScale * abs(amount);
+    float sphereDist = sdEllipsoidY(dPos, vec2(radius, radius*5.2));
+    dPos = mod(positionWs + repSize, repSize) - repSize * 0.5;
+    sphereDist = min(sphereDist, sdEllipsoidY(dPos, vec2(radius, radius*4.2)));
+    return smax(minDist, sign(amount)*sphereDist, softenRadius);
+}
+
+float fFallenTimberAndFire(vec3 posWS, bool doVolumetric, out vec4 material, out float minFireD) {
+    float minLogD = kMaxDist; minFireD = kMaxDist;
+    vec4 minLogMaterial = oz.yyyy; vec4 minFireMaterial = oz.yyyy;
+    vec3 relCenter = posWS - kSmolderCenterWS;
+    float boundD = max(length(relCenter.xz) - 2.35, posWS.y - 1.85);
+    if(boundD > 0.35) { minLogD = boundD; minFireD = boundD; } else {
+        for(uint i = 0u; i < kNumLogs; ++i) {
+            vec3 logCenterWS = s_timbers[i].centerWS;
+            vec3 centerToPosLS = posWS - logCenterWS;
+            pR(centerToPosLS.xz, s_timbers[i].rotationY);
+            pR(centerToPosLS.xy, s_timbers[i].rotationZ);
+            vec3 burnDirWS = s_timbers[i].burnDirWS;
+            float rand = kGoldenRatio * float(i + 1u);
+            float fireLife = s_globalFireLife - hash11(rand * 657.9759)*0.16;
+            vec4 logMaterial, fireMaterial; float logD, fireD;
+            fBurnedTimber(centerToPosLS, posWS, logCenterWS, burnDirWS, s_timbers[i].logRadius, s_timbers[i].logLength, rand, fireLife, s_timbers[i].flameScale, s_timbers[i].hollowFlag, doVolumetric, logD, fireD, logMaterial, fireMaterial);
+            if(logD < minLogD) { minLogD = logD; minLogMaterial = logMaterial; }
+            if(fireD < minFireD) { minFireD = fireD; minFireMaterial = fireMaterial; }
+        }
+    }
+
+    if (posWS.y < 0.45) {
+        vec3 stickPos = posWS + oz.xyx * 1.4;
+        vec2 stickId = pMod2(stickPos.xz, vec2(1.85, 1.85));
+        float stickRand = hash12(stickId * 39.6897);
+        pR(stickPos.xz, stickRand * kPI * 2.0);
+        stickPos.xz += (hash22(stickId * 13.7) - 0.5) * 0.45;
+        float sLen = 0.20 + stickRand * 0.24;
+        float stickD = fCapsuleTaper(stickPos, vec3(0.0, 0.022, -sLen), vec3(0.04 * sin(stickRand * 9.0), 0.016, sLen), 0.013, 0.008);
+        if(stickD < minLogD) {
+            minLogD = stickD;
+            minLogMaterial = vec4(kMatWoodLog, 0.5, stickPos.z * 2.0 + stickRand, 0.12);
+        }
+    }
+
+    if(doVolumetric) {
+        minFireMaterial.x = kMatFire;
+        if(minFireD < 0.24) {
+            float displacedFireD = minFireD;
+            float dispAmount = min(1.0, 0.22 + (max(0.001, posWS.y))*0.48);
+            vec3 windDisp = vec3(0.32, 1.0, 0.08) * 2.4 * s_time;
+            vec3 dispPosWS = posWS - windDisp;
+            float isUnderLog = minFireMaterial.y;
+            displacedFireD = displacementFire(dispPosWS, displacedFireD, 0.18, -dispAmount);
+            float az = atan(posWS.z - kSmolderCenterWS.z, posWS.x - kSmolderCenterWS.x);
+            float ribbonCarve = sin(az * 10.0 + posWS.y * 6.5 - s_time * 6.2 + sin(posWS.y * 8.5 - s_time * 3.8) * 1.3);
+            displacedFireD += ribbonCarve * 0.018 * smoothstep(0.06, 0.48, posWS.y);
+            dispPosWS = posWS + oz.xxx * 16.6798 - windDisp * 0.5;
+            displacedFireD = displacementFire(dispPosWS, displacedFireD, 0.065, -(0.0001 + saturate(isUnderLog))*linearstep(-0.1, 0.0, minFireD));
+            minFireMaterial.y = saturate(linearstep(0.05, 0.0, minLogD*minLogD) * (linearstep(0.0, -0.045, displacedFireD)));
+            minFireD = displacedFireD;
+        }
+        if(s_globalFireLife > 0.0) {
+            vec3 posSparks = posWS - kSmolderCenterWS - oz.yxy * (0.18 * s_globalFireLife + 0.08);
+            float sparkId = pModPolar(posSparks.xz, 6.0);
+            pR(posSparks.xy, kPI * 0.22);
+            float sparkRand = hash11(sparkId*937.959);
+            float sparksAnimDuration = 5.4;
+            float sparkAnim = fract(s_time / sparksAnimDuration + sparkRand);
+            float sparksSpeed = sparksAnimDuration * 3.4 * max(0.65, 1.65*s_globalFireLife);
+            float sparkTravel = sparkAnim*sparksSpeed;
+            vec3 posSparksStart = oz.xyy * sparkTravel;
+            vec3 posSparksEnd = oz.xyy * sparkTravel;
+            float rotationT = (sparkRand + sparkAnim)*sparksSpeed*2.2;
+            posSparksStart.xz += vec2(sin(rotationT), cos(rotationT)) * (0.28 + sparkAnim * 0.85);
+            posSparksStart.y += cos(rotationT * 0.5) * (sparkAnim*0.35 + 0.16);
+            float sparkAnimDelta = min(0.033, iTimeDelta*kTimeScale) / sparksAnimDuration;
+            sparkAnim -= sparkAnimDelta;
+            rotationT = (sparkRand + sparkAnim)*sparksSpeed*2.2;
+            posSparksEnd.x -= sparkAnimDelta*sparksSpeed;
+            posSparksEnd.xz += vec2(sin(rotationT), cos(rotationT)) * (0.28 + sparkAnim * 0.85);
+            posSparksEnd.y += cos(rotationT * 0.5) * (sparkAnim*0.35 + 0.16);
+            float sparksD = fCapsule(posSparks, posSparksStart, posSparksEnd, 0.009);
+            if(sparksD < minFireD) {
+                minFireD = sparksD;
+                float sparkStrength = 0.5 + sparkRand * 1.9;
+                minFireMaterial.y = max(0.0, sparkStrength - 14.0*sparkAnim) * linearstep(0.0, -0.009, sparksD);
+                minFireMaterial.y *= saturate(2.0*s_globalFireLife);
+            }
+        }
+    }
+    if(minLogD > 0.01 && minFireD < minLogD) { material = minFireMaterial; return minFireD; }
+    else { material = minLogMaterial; return minLogD; }
+}
+
+float fSandstoneRock(vec3 p, vec3 dims, float seed) {
+    float base = fBox(p, dims) - 0.05;
+    float strata = sin(p.y * 26.0 + seed * 3.0) * 0.012;
+    float crack = fbmGyroid(p * 4.8 + seed * 4.0) * 0.048;
+    return (base + strata + crack) * 0.68;
+}
+
+float fScorchedOutcrops(vec3 posWS, out vec4 material) {
+    material = vec4(kMatRock, 0.0, 0.0, 0.0);
+    if (posWS.y > 0.85) return posWS.y - 0.35;
+    float d = kMaxDist;
+    vec3 p1 = posWS - vec3(-1.48, 0.06, -0.86); pR(p1.xz, 0.48);
+    float r1 = fSandstoneRock(p1, vec3(0.42, 0.13, 0.28), 1.2);
+    if (r1 < d) { d = r1; material.yz = p1.xz * 1.8; }
+
+    vec3 p2 = posWS - vec3(1.36, 0.05, 0.90); pR(p2.xz, -0.78);
+    float r2 = fSandstoneRock(p2, vec3(0.38, 0.12, 0.24), 3.7);
+    if (r2 < d) { d = r2; material.yz = p2.xz * 1.8 + 0.5; }
+
+    vec3 p3 = posWS - vec3(1.06, 0.03, -1.26); pR(p3.xz, 1.15);
+    float r3 = fSandstoneRock(p3, vec3(0.32, 0.10, 0.22), 6.1);
+    if (r3 < d) { d = r3; material.yz = p3.xz * 1.8 + 1.1; }
+    return d;
+}
+
+float fCoals(vec3 posWS, out vec4 material) {
+    material.x = kMatCoals; material.yzw = oz.yyy;
+    vec3 rel = posWS - kSmolderCenterWS;
+    float ang = atan(rel.z, rel.x);
+    float irregR = 1.44 + 0.32 * sin(ang * 2.0 + 0.8) + 0.22 * cos(ang * 3.0 - 0.4);
+    float distXZ = length(rel.xz) - irregR;
+    float distBed = max(distXZ, rel.y - 0.12);
+    if(distBed > 0.25) return distBed;
+
+    vec3 pCoal = rel;
+    pCoal.y += dot(rel.xz, rel.xz) * 0.042 - 0.026;
+    vec2 id = pMod2(pCoal.xz, oz.xx * 0.16) * 967.045;
+    float coalRand = hash12(id);
+    pR(pCoal.xz, coalRand * 2.0 * kPI);
+    float coalD = fBox(pCoal, vec3(0.030, 0.017, 0.052)) - 0.008 + gyroid(posWS * 32.0) * 0.005;
+    material.y = coalRand; material.zw = computeParaboloidUv(normalize(pCoal + 0.001)) + coalRand*oz.xx;
+    return max(coalD * 0.78, distXZ);
+}
+
+float fEucalyptusForest(vec3 posWS, bool doVolumetric, out vec4 material) {
+    material = vec4(kMatEucalyptus, 0.0, 0.0, 0.0);
+    float rCenter = length(posWS.xz);
+    if (rCenter < 5.7) return 6.0 - rCenter;
+    if (rCenter > 29.0) return kMaxDist;
+
+    vec2 cellSize = vec2(4.6, 4.6);
+    vec3 p = posWS;
+    vec2 id = pMod2(p.xz, cellSize);
+    vec2 cellCenter = id * cellSize;
+    vec2 dEdge = cellSize * 0.5 - abs(p.xz);
+    float dCellBound = min(dEdge.x, dEdge.y) + 0.22;
+
+    if (length(cellCenter) < 7.4) return dCellBound;
+    vec2 rnd = hash22(id * 17.31 + 3.7);
+    if (rnd.x < 0.16) return dCellBound;
+
+    p.xz -= (rnd - 0.5) * 0.52;
+
+    vec3 tp = p;
+    float leanX = (rnd.x - 0.5) * 0.095;
+    float leanZ = (rnd.y - 0.5) * 0.095;
+    tp.x -= posWS.y * leanX + sin(posWS.y * 0.62 + rnd.x * 6.283) * 0.09;
+    tp.z -= posWS.y * leanZ + cos(posWS.y * 0.54 + rnd.y * 6.283) * 0.09;
+
+    float radXZ = length(tp.xz);
+    float ang = atan(tp.z, tp.x);
+    float baseR = 0.15 + rnd.y * 0.14;
+    float angFade = smoothstep(0.0, baseR * 0.7, radXZ);
+    float rootFlare = 1.0 + 0.62 * exp(-max(0.0, posWS.y) * 2.5) * (0.48 + 0.52 * angFade * cos(ang * 5.0 + rnd.x * 9.0));
+    float barkFlute = 1.0 + 0.05 * angFade * sin(ang * 6.0 + posWS.y * 1.4);
+    float taper = mix(1.0, 0.48, saturate(posWS.y / 6.8));
+    float r = baseR * rootFlare * barkFlute * taper;
+    float dWood = radXZ - r;
+
+    bool isSnag = rnd.y < 0.18;
+    float dFoliage = kMaxDist;
+
+    if (isSnag) {
+        float snagH = 1.9 + rnd.x * 2.5 + 0.06 * sin(tp.x * 10.0 + rnd.y * 8.0) * cos(tp.z * 10.0);
+        dWood = smax(dWood, posWS.y - snagH, 0.04);
+    } else {
+        float forkH = 1.95 + rnd.y * 1.15;
+        vec3 bp = tp;
+        pR(bp.xz, rnd.x * 6.283);
+
+        vec3 b1a = vec3(0.0, forkH, 0.0);
+        vec3 b1m = vec3(0.50 + rnd.x * 0.18, forkH + 0.78, 0.14);
+        vec3 b1b = vec3(0.86 + rnd.y * 0.14, forkH + 1.68, -0.06);
+        dWood = smin(dWood, fCapsuleTaper(bp, b1a, b1m, r * 0.68, r * 0.44), 0.10);
+        dWood = smin(dWood, fCapsuleTaper(bp, b1m, b1b, r * 0.44, r * 0.22), 0.07);
+
+        vec3 b2a = vec3(0.0, forkH + 0.38, 0.0);
+        vec3 b2m = vec3(-0.46 - rnd.y * 0.16, forkH + 1.12, -0.20);
+        vec3 b2b = vec3(-0.82 - rnd.x * 0.14, forkH + 1.96, 0.12);
+        dWood = smin(dWood, fCapsuleTaper(bp, b2a, b2m, r * 0.62, r * 0.38), 0.10);
+        dWood = smin(dWood, fCapsuleTaper(bp, b2m, b2b, r * 0.38, r * 0.18), 0.07);
+
+        vec3 b3a = vec3(0.0, forkH + 0.72, 0.0);
+        vec3 b3b = vec3(0.12, forkH + 2.10, 0.74 + rnd.x * 0.16);
+        dWood = smin(dWood, fCapsuleTaper(bp, b3a, b3b, r * 0.48, r * 0.18), 0.08);
+
+        vec3 rb1a = vec3(r * 0.90, forkH + 0.10, 0.05);
+        vec3 rb1b = vec3(r * 1.42 + 0.06 * sin(posWS.y * 3.5 + s_time), forkH - 0.95, 0.10);
+        dWood = min(dWood, fCapsuleTaper(bp, rb1a, rb1b, 0.020, 0.008));
+
+        vec3 rb2a = vec3(-r * 0.86, forkH - 0.30, -0.05);
+        vec3 rb2b = vec3(-r * 1.35 - 0.05 * cos(posWS.y * 3.2 + s_time), forkH - 1.20, -0.08);
+        dWood = min(dWood, fCapsuleTaper(bp, rb2a, rb2b, 0.017, 0.007));
+
+        float canopyBound = length(bp - vec3(0.0, forkH + 1.65, 0.18)) - 1.52;
+        if (canopyBound < 0.25) {
+            vec3 c1 = bp - (b1b + vec3(0.02, -0.14, 0.0));
+            c1.y += length(c1.xz) * 0.38;
+            float dC1 = sdEllipsoid(c1, vec3(0.50, 0.33, 0.46));
+
+            vec3 c2 = bp - (b2b + vec3(-0.02, -0.14, 0.0));
+            c2.y += length(c2.xz) * 0.38;
+            float dC2 = sdEllipsoid(c2, vec3(0.48, 0.32, 0.45));
+
+            vec3 c3 = bp - (b3b + vec3(0.0, -0.12, 0.0));
+            c3.y += length(c3.xz) * 0.36;
+            float dC3 = sdEllipsoid(c3, vec3(0.46, 0.31, 0.45));
+
+            float rawCanopy = min(dC1, min(dC2, dC3));
+            if (rawCanopy < 0.25) {
+                vec3 leafCoord = vec3(posWS.x * 11.0, posWS.y * 5.0, posWS.z * 11.0);
+                float leafWisp = gyroid(leafCoord) * 0.13 + gyroid(leafCoord * 2.1 + 2.7) * 0.07;
+                dFoliage = (rawCanopy + leafWisp + 0.065) * 0.65;
+            } else {
+                dFoliage = rawCanopy;
+            }
+        } else {
+            dFoliage = canopyBound;
+        }
+    }
+
+    float trunkRough = gyroid(vec3(posWS.x * 15.0, posWS.y * 4.0, posWS.z * 15.0)) * 0.010;
+    float solidWood = (dWood + trunkRough) * 0.72;
+
+    if (doVolumetric && rnd.x > 0.64 && rCenter < 18.5) {
+        float fa = rnd.y * 6.283;
+        vec3 fp = tp - vec3(cos(fa) * (baseR + 0.03), 0.14 + rnd.y * 0.18, sin(fa) * (baseR + 0.03));
+        fp.x += sin(posWS.y * 5.0 - s_time * 5.8 + rnd.x * 16.0) * 0.06 * max(0.0, posWS.y) + 0.12 * max(0.0, posWS.y);
+        fp.z += cos(posWS.y * 4.4 - s_time * 5.0 + rnd.y * 14.0) * 0.05 * max(0.0, posWS.y);
+        float fH = (0.28 + rnd.y * 0.34) * (0.72 + 0.28 * s_globalFireLife);
+        float fR = 0.055 + rnd.y * 0.035;
+        float dTreeFire = sdEllipsoidY(fp, vec2(fR, fH));
+        dTreeFire += sin(posWS.y * 12.0 - s_time * 8.0 + rnd.x * 24.0) * 0.018;
+        if (solidWood > 0.012 && dTreeFire < solidWood && dTreeFire < dFoliage) {
+            material = vec4(kMatFire, 0.38 + 0.35 * (0.5 + 0.5 * sin(s_time * 6.0 + rnd.x * 20.0)), 1.0, rnd.y);
+            return min(dTreeFire * 0.85, dCellBound);
+        }
+    }
+
+    if (dFoliage < solidWood) {
+        material = vec4(kMatFoliage, rnd.x, posWS.y, rnd.y);
+        return min(dFoliage, dCellBound);
+    }
+
+    material.x = kMatEucalyptus;
+    material.y = ang / (2.0 * PI) + 0.5 + rnd.x;
+    material.z = posWS.y * 0.28;
+    material.w = rnd.x;
+    return min(solidWood, dCellBound);
+}
+
+float fSDF(vec3 posWS, bool doVolumetric, out vec4 material) {
+    float minDist = kMaxDist;
+    vec2 groundUv = posWS.xz + oz.xx * 3.0;
+    float groundNormalisedDisp = textureLod(iChannel2, groundUv * 0.06, 0.0).r;
+
+    float fireD; vec4 timberMat;
+    float timberD = fFallenTimberAndFire(posWS, doVolumetric, timberMat, fireD);
+    if(timberD < minDist) { minDist = timberD; material = timberMat; }
+
+    vec4 rockMat;
+    float rockD = fScorchedOutcrops(posWS, rockMat);
+    rockD -= groundNormalisedDisp * 0.02;
+    if(rockD < minDist) { minDist = rockD; material = rockMat; }
+
+    vec4 coalsMat;
+    float coalsD = fCoals(posWS, coalsMat);
+    coalsD -= groundNormalisedDisp * 0.025;
+    if(coalsD < minDist) { minDist = coalsD; material = coalsMat; material.y = fireD + (material.y - 0.5)*0.45; }
+
+    vec4 eucMat;
+    float eucD = fEucalyptusForest(posWS, doVolumetric, eucMat);
+    if(eucD < minDist) { minDist = eucD; material = eucMat; }
+
+    float groundDisp = groundNormalisedDisp * 0.08 + gyroid(vec3(posWS.x * 1.3, 0.0, posWS.z * 1.3)) * 0.028;
+    float groundD = posWS.y - groundDisp;
+    if(groundD < minDist) {
+        material.x = kMatGround; material.yz = groundUv;
+        float ambientVis = 0.99 * linearstep(0.0, 0.14, rockD);
+        material.w = floor(groundNormalisedDisp * 256.0) + ambientVis;
+        minDist = groundD;
+    }
+    return minDist;
+}
+
+float fMaterialSDF(float dist, vec4 material) {
+    if(abs(material.x - kMatWoodLog) < 0.1) {
+        vec2 uv = material.yz;
+        float bark = textureLod(iChannel1, uv * vec2(0.85, 0.45), 0.0).r
+                   + 0.40 * textureLod(iChannel1, uv * vec2(1.8, 0.95), 0.0).r;
+        dist -= bark * 0.018;
+    } else if(abs(material.x - kMatEucalyptus) < 0.1) {
+        float bark = textureLod(iChannel1, vec2(material.y * 2.0, material.z * 0.65), 0.0).r;
+        dist -= bark * 0.022;
+    } else if(abs(material.x - kMatRock) < 0.1) {
+        dist -= textureLod(iChannel2, material.yz * 0.35, 0.0).r * 0.026;
+    } else if(abs(material.x - kMatCoals) < 0.1) {
+        dist -= textureLod(iChannel2, material.zw * 0.55, 0.0).r * 0.028;
+    } else if(abs(material.x - kMatGround) < 0.1) {
+        vec2 uv = material.yz;
+        float disp = 0.28 * textureLod(iChannel2, uv * 0.32, 0.0).r
+                   + 0.16 * textureLod(iChannel2, uv * 0.85 + vec2(3.7, 1.9), 0.0).r;
+        dist -= disp * 0.085;
+    }
+    return dist;
+}
+
+vec3 getNormalWS(vec3 p, float dt) {
+    vec3 normalWS = oz.yyy;
+    for( int i = NON_CONST_ZERO; i<4; i++ ) {
+        vec3 e = 0.5773*(2.0*vec3((((i+3)>>1)&1),((i>>1)&1),(i&1))-1.0);
+        vec4 mat;
+        float dist = fSDF(p + e * dt, false, mat);
+        normalWS += e*fMaterialSDF(dist, mat);
+    }
+    return normalize(normalWS);
+}
+
+vec4 computeVolumetricLighting(vec4 material, float mediumD, float stepD, vec4 insTrans, vec3 posWS) {
+    float az = atan(posWS.z - kSmolderCenterWS.z, posWS.x - kSmolderCenterWS.x);
+    float wave = sin(az * 11.0 + posWS.y * 9.5 - s_time * 8.8 + sin(posWS.y * 6.5 - s_time * 3.8) * 1.5);
+    float fine = sin(az * 23.0 - posWS.y * 13.0 + s_time * 11.0);
+    float ribbonBand = mix(0.24, 1.35, smoothstep(0.16, 0.84, 0.5 + 0.36 * wave + 0.14 * fine));
+
+    float isBgTreeFire = material.z;
+    float density = max(0.001, -mediumD * mix(38.0, 14.0, isBgTreeFire)) * mix(0.62, 1.28, smoothstep(0.25, 1.15, ribbonBand));
+    float stepTransmittance = exp(-stepD * density);
+
+    float temp = mix(2200.0, 1680.0, isBgTreeFire) + material.y * mix(2200.0, 850.0, isBgTreeFire) + smoothstep(0.55, 1.30, ribbonBand) * mix(600.0, 220.0, isBgTreeFire);
+    float bright = mix(2750.0, 720.0, isBgTreeFire) * mix(0.66, 1.22, ribbonBand);
+    vec3 emissiveColour = blackBodyToRGB(temp, bright);
+    insTrans.rgb += insTrans.a * (1.0 - stepTransmittance) * emissiveColour;
+    insTrans.a *= stepTransmittance;
+    return insTrans;
+}
+
+#define ITER 140
+float march(vec3 ro, vec3 rd, out vec4 outMaterial, out vec4 outInscatterTransmittance) {
+    float t = 0.001; float d = 0.0;
+    outInscatterTransmittance = oz.yyyx;
+    for(int i = NON_CONST_ZERO; i < ITER; ++i) {
+        float coneWidth = kPixelConeWithAtUnitLength * t;
+        vec3 posWS = ro + rd*t;
+        d = fSDF(posWS, true, outMaterial);
+        if(outMaterial.x == kMatFire && d < coneWidth) {
+            float mediumD = d;
+            d = max(0.01, abs(d))*(s_pixelRand*0.5 + 0.75) + coneWidth;
+            outInscatterTransmittance = computeVolumetricLighting(outMaterial, mediumD, d, outInscatterTransmittance, posWS);
+        }
+        t += d;
+        if(i >= ITER - 1) { t = kMaxDist; }
+        if(d < coneWidth || t >= kMaxDist) { break; }
+    }
+    return t;
+}
+
+#define ITER_SHADOW 8
+float marchShadow(vec3 ro, vec3 rd, float t, float mt, float tanSourceRadius) {
+    float d; float minVisibility = 1.0; vec4 material;
+    for(int i = NON_CONST_ZERO; i < ITER_SHADOW && t < mt; ++i) {
+        float coneWidth = max(0.0001, tanSourceRadius * t);
+        vec3 posWS = ro + rd*t;
+        d = fSDF(posWS, false, material) + coneWidth*0.5;
+        minVisibility = min(minVisibility, d / max(0.0001, coneWidth));
+        t += d;
+        if(i >= ITER_SHADOW - 1) { t = mt; }
+        if(minVisibility < 0.01) { minVisibility = 0.0; }
+    }
+    return smoothstep(0.0, 1.0, minVisibility);
+}
+
+float getFireShadow(vec3 posWS) {
+    float fireLife = max(0.0, s_globalFireLife);
+    vec3 fireLightPosWS = vec3(0.0, 0.08 + fireLife*0.28, 0.0);
+    float lightAnim = s_time * 13.0;
+    fireLightPosWS.x += 0.02 * sin(lightAnim);
+    fireLightPosWS.z += 0.02 * cos(lightAnim);
+    float fireLightRadius = 0.82 - fireLife * 0.22;
+    vec3 posToFireWS = fireLightPosWS - posWS;
+    float posToFireLength = length(posToFireWS);
+    vec3 posToFireDirWS = posToFireWS / max(0.0001, posToFireLength);
+    if(posToFireLength - fireLightRadius < 0.0) return 1.0;
+    return marchShadow(posWS, posToFireDirWS, 0.001, max(0.0, posToFireLength - fireLightRadius), fireLightRadius / max(0.0001, posToFireLength));
+}
+
+vec3 computeLightingSurface(vec3 posWS, vec3 rayDirWS, vec3 normalWS, vec3 albedo, vec3 f0Reflectance, float roughness, vec4 emissive, float ambient) {
+    if(emissive.a > 0.999) return emissive.rgb;
+    float shadow = getFireShadow(posWS + normalWS * 0.02);
+    vec3 reflectedRayDirWS = reflect(rayDirWS, normalWS);
+    float rDotN = max(0.0001, dot(reflectedRayDirWS, normalWS));
+    vec3 fresnelReflectance = roughFresnel(f0Reflectance, rDotN, roughness);
+    vec3 diffuse = albedo * computeLighting(posWS, normalWS, normalWS, 1.0, ambient, shadow);
+    vec3 specular = computeLighting(posWS, reflectedRayDirWS, normalWS, roughness, ambient, shadow);
+    return mix(diffuse, specular, fresnelReflectance) * (1.0 - emissive.a) + emissive.rgb;
+}
+
+vec3 evalSmokyForestSky(vec3 rd) {
+    float y = max(0.0, rd.y);
+    float horizonGlow = exp(-pow(abs(rd.y - 0.05) * 3.8, 2.0));
+    vec3 nightSmoke = mix(vec3(0.052, 0.034, 0.028), vec3(0.009, 0.013, 0.019), smoothstep(0.0, 0.58, y));
+    vec3 bushfireHaze = vec3(0.30, 0.078, 0.020) * horizonGlow * (0.64 + 0.36 * s_globalFireLife);
+    return nightSmoke + bushfireHaze;
+}
+
+vec3 computeSceneColour(vec3 endPointWS, vec3 rayDirectionWS, float marchedDist, vec4 material) {
+    float normalDt = 0.0008 + kPixelConeWithAtUnitLength * marchedDist;
+    vec3 normalWS = fixNormalBackFacingness(rayDirectionWS, getNormalWS(endPointWS, normalDt));
+    vec3 albedo = oz.xyx; vec3 f0Reflectance = oz.xxx * 0.04; float roughness = 0.6;
+    vec4 emissive = oz.yyyy; float ambient = 1.0;
+
+    if(abs(material.x - kMatWoodLog) < 0.1) {
+        vec2 matUv = material.yz;
+        float barkVal = textureLod(iChannel1, matUv * vec2(0.85, 0.45), 0.0).r;
+        float gCrack = fbmGyroid(endPointWS * 16.5);
+        float gPatch = fbmGyroid(endPointWS * 4.8 + vec3(2.1, 0.7, 3.4));
+        float ashDust = smoothstep(0.42, 0.76, barkVal * 0.6 + (gPatch * 0.5 + 0.5) * 0.4);
+        vec3 charCol = mix(vec3(0.015, 0.013, 0.013), vec3(0.22, 0.20, 0.18), ashDust * 0.45);
+        albedo = mix(vec3(0.08, 0.04, 0.018) * (0.5 + barkVal), charCol, 0.88);
+        roughness = 0.95;
+
+        float cavityBoost = smoothstep(0.45, 0.85, material.w);
+        float nearCoals = smoothstep(0.38, 0.04, endPointWS.y) * smoothstep(1.45, 0.25, length(endPointWS.xz));
+        float fissureMask = smoothstep(0.30, 0.78, gCrack) * smoothstep(-0.15, 0.45, gPatch);
+        float pulse = 0.72 + 0.28 * sin(s_time * 3.4 + endPointWS.x * 4.5 + endPointWS.z * 3.8);
+        float emberSeam = saturate(fissureMask * (nearCoals * 1.15 + cavityBoost * 1.10) + cavityBoost * smoothstep(0.15, 0.65, gCrack) * 0.55);
+        vec3 emberCol = mix(vec3(1.15, 0.07, 0.005), vec3(2.10, 0.34, 0.03), smoothstep(0.25, 0.85, emberSeam));
+        emissive = vec4(emberCol * emberSeam * pulse * (0.62 + 0.42 * s_globalFireLife), emberSeam * 0.88);
+    } else if(abs(material.x - kMatEucalyptus) < 0.1) {
+        float barkTex = textureLod(iChannel1, vec2(material.y * 2.0, material.z * 0.65), 0.0).r;
+        float fineBark = textureLod(iChannel2, vec2(material.y * 3.5, material.z * 1.8), 0.0).r;
+        float charMask = smoothstep(2.10, 0.42, endPointWS.y + (barkTex - 0.5) * 0.85);
+        vec3 paleGum = mix(vec3(0.22, 0.20, 0.18), vec3(0.40, 0.36, 0.32), barkTex * 0.65 + fineBark * 0.35);
+        albedo = mix(paleGum, vec3(0.014, 0.013, 0.013), charMask * 0.92);
+        roughness = mix(0.76, 0.96, charMask);
+
+        vec3 toFire = normalize(vec3(0.0, 0.55, 0.0) - endPointWS);
+        float distF = length(endPointWS.xz);
+        float flick = 0.86 + 0.14 * sin(s_time * 8.5 + material.w * 20.0);
+        float rim = max(0.0, dot(normalWS, toFire));
+        vec3 clearingBounce = albedo * vec3(1.15, 0.34, 0.06) * rim * (2.6 / (1.0 + distF * distF * 0.068)) * s_globalFireLife * flick;
+
+        float hasResidualFire = step(0.64, material.w);
+        float gFissure = smoothstep(0.42, 0.82, fbmGyroid(endPointWS * 6.5));
+        float lowTrunk = smoothstep(1.25, 0.05, endPointWS.y) * hasResidualFire;
+        float treePulse = 0.72 + 0.28 * sin(s_time * 4.5 + material.w * 37.0 + endPointWS.y * 2.2);
+        vec3 residualCol = vec3(1.15, 0.12, 0.01) * gFissure * lowTrunk * treePulse * 0.95
+                         + vec3(0.28, 0.05, 0.006) * lowTrunk * barkTex * treePulse * 0.32;
+        emissive = vec4(clearingBounce + residualCol, 0.0);
+    } else if(abs(material.x - kMatFoliage) < 0.1) {
+        float lfN = textureLod(iChannel2, endPointWS.xz * 1.3 + endPointWS.y * 0.5, 0.0).r;
+        vec3 scorchCol = mix(vec3(0.08, 0.040, 0.020), vec3(0.22, 0.095, 0.032), lfN);
+        vec3 oliveCol = vec3(0.060, 0.070, 0.040);
+        albedo = mix(scorchCol, oliveCol, step(0.68, material.w) * 0.55);
+        roughness = 0.88;
+        float underLit = smoothstep(0.4, -0.5, normalWS.y);
+        emissive = vec4(albedo * vec3(0.82, 0.26, 0.05) * underLit * (0.26 + 0.22 * s_globalFireLife), 0.0);
+    } else if(abs(material.x - kMatRock) < 0.1) {
+        ambient = linearstep(-0.6, 0.0, normalWS.y);
+        vec3 rockTex = textureLod(iChannel2, material.yz * 0.42, 0.0).rgb;
+        float strata = 0.78 + 0.22 * sin(endPointWS.y * 24.0 + rockTex.r * 3.0);
+        albedo = mix(vec3(0.16, 0.11, 0.08), vec3(0.28, 0.22, 0.17), rockTex.r) * strata * 0.75;
+        float soot = smoothstep(0.55, -0.1, dot(normalWS, normalize(oz.yxy*0.5 - endPointWS)));
+        albedo *= (0.10 + 0.90*soot);
+        roughness = 0.76 + soot*0.20;
+    } else if (abs(material.x - kMatGround) < 0.1) {
+        float groundMat = floor(material.w)/256.0;
+        ambient = fract(material.w);
+        vec3 ashTex = textureLod(iChannel2, material.yz * 0.45, 0.0).rgb;
+        float fineSoil = textureLod(iChannel2, material.yz * 1.35 + vec2(4.1, 2.3), 0.0).r;
+        float ashPatch = linearstep(0.36, 0.68, ashTex.r * 0.65 + fineSoil * 0.35);
+        albedo = mix(vec3(0.036, 0.028, 0.022), vec3(0.022, 0.021, 0.020), ashPatch);
+        albedo = mix(albedo, ashTex.rrr*oz.xxx*0.17, linearstep(0.48, 0.60, groundMat));
+        roughness = mix(0.92, 0.74, linearstep(0.48, 0.60, groundMat));
+
+        float dCenter = length(endPointWS.xz);
+        float patchN = textureLod(iChannel2, endPointWS.xz * 0.085, 0.0).r;
+        float fineN = textureLod(iChannel2, endPointWS.xz * 0.62 + vec2(1.7, 5.3), 0.0).r;
+        float floorSmolder = smoothstep(0.68, 0.80, patchN) * smoothstep(0.54, 0.78, fineN)
+                           * smoothstep(3.2, 6.2, dCenter) * smoothstep(20.0, 9.0, dCenter);
+        float flPulse = 0.65 + 0.35 * sin(s_time * 4.2 + endPointWS.x * 1.1 + endPointWS.z * 0.9);
+        emissive = vec4(vec3(1.25, 0.12, 0.010) * floorSmolder * flPulse * 0.85, 0.0);
+    } else if (abs(material.x - kMatCoals) < 0.1) {
+        float noise = textureLod(iChannel2, endPointWS.xz * 1.35, 0.0).r;
+        noise *= noise; albedo = vec3(0.014, 0.013, 0.013); roughness = 0.96;
+        float isBurning = linearstep(0.18, -0.05, material.y) * noise * linearstep(0.22, 0.76, normalWS.y);
+        float radialFade = smoothstep(1.68, 0.20, length(endPointWS.xz));
+        float pulse = 0.74 + 0.26 * sin(s_time * 3.6 + endPointWS.x * 3.0 - endPointWS.z * 2.5);
+        emissive = vec4(vec3(1.70, 0.075, 0.006) * (0.75 + 0.45 * s_globalFireLife) * pulse * isBurning * radialFade, isBurning * radialFade);
+    }
+
+    vec3 lit = computeLightingSurface(endPointWS, rayDirectionWS, normalWS, albedo, f0Reflectance, roughness, emissive, ambient);
+    float fogAmt = 1.0 - exp(-max(0.0, marchedDist - 5.6) * 0.050);
+    return mix(lit, evalSmokyForestSky(rayDirectionWS), saturate(fogAmt));
+}
+
+void mainImage( out vec4 fragColor, in vec2 fragCoord ) {
+    float framerateBasedTaaStrength = 1.0 - saturate((iTimeDelta - 0.066) / 0.033);
+    vec2 subPixelJitter = fract(hash22(fragCoord) + float(iFrame%256) * kGoldenRatio * oz.xx) - 0.5*oz.xx;
+    s_time = iTime * kTimeScale;
+    s_pixelRand = subPixelJitter.x;
+    InitTimbers(s_time, uFireIntensity);
+    float aspectRatio = iResolution.x / iResolution.y;
+    vec2 uvJittered = (fragCoord.xy + framerateBasedTaaStrength * subPixelJitter) / iResolution.xy;
+    vec2 uvNorm = uvJittered * 2.0 - vec2(1.0);
+    uvNorm.x *= aspectRatio;
+    vec3 rayOriginWS, cameraForwardWS, cameraUpWS, cameraRightWS;
+    computeCamera(s_time, uCamOffset, iResolution.xy, rayOriginWS, cameraForwardWS, cameraUpWS, cameraRightWS);
+    vec3 rayDirectionWS = normalize(uvNorm.x*cameraRightWS + uvNorm.y*cameraUpWS + kCameraPlaneDist*cameraForwardWS);
+    vec4 inscTrans, material;
+    float marchedDist = march(rayOriginWS, rayDirectionWS, material, inscTrans);
+    vec3 endPointWS = rayOriginWS + rayDirectionWS * marchedDist;
+    vec3 sceneColour = marchedDist < kMaxDist ? computeSceneColour(endPointWS, rayDirectionWS, marchedDist, material) : evalSmokyForestSky(rayDirectionWS);
+    sceneColour = sceneColour * inscTrans.a + inscTrans.rgb;
+
+    float taaStrength = (1.0 - min(1.0, inscTrans.r * 85.0)) * framerateBasedTaaStrength;
+    float prevTime = s_time - iTimeDelta * kTimeScale;
+    vec3 prevCameraPosWS, prevCameraForwardWS, prevCameraUpWS, prevCameraRightWS;
+    computeCamera(prevTime, uPrevCamOffset, iResolution.xy, prevCameraPosWS, prevCameraForwardWS, prevCameraUpWS, prevCameraRightWS);
+    vec3 prevCameraRayDirWS = normalize(endPointWS - prevCameraPosWS);
+    vec2 prevFrameUv = getScreenspaceUvFromRayDirectionWS(prevCameraRayDirWS, prevCameraForwardWS, prevCameraUpWS, prevCameraRightWS, aspectRatio);
+    prevFrameUv = (prevFrameUv * iResolution.xy - framerateBasedTaaStrength * subPixelJitter) / iResolution.xy;
+    if(any(greaterThan(abs(prevFrameUv - 0.5*oz.xx), 0.5*oz.xx))) taaStrength = 0.0;
+    vec4 prevData = textureLod(iChannel0, prevFrameUv, 0.0);
+    float prevTaaStrength = fract(prevData.a);
+    taaStrength *= 1.0 - saturate(abs(marchedDist - prevData.a) - 1.0);
+    float blendToCurrent = mix(1.0, 1.0/7.0, taaStrength);
+    taaStrength = mix(prevTaaStrength, taaStrength, blendToCurrent);
+    blendToCurrent = mix(1.0, 1.0/7.0, taaStrength);
+    sceneColour = min(oz.xxx * 6.0, max(oz.yyy, mix(prevData.rgb, sceneColour, blendToCurrent)));
+    fragColor = vec4(sceneColour, floor(marchedDist) + 0.999*taaStrength);
+}
+`;
+
+const vsSource = `#version 300 es
+  in vec2 position;
+  void main() { gl_Position = vec4(position, 0.0, 1.0); }
+`;
+
+const bufferAFsSource = `#version 300 es
+  precision highp float;
+  uniform vec3 iResolution;
+  uniform float iTime;
+  uniform float iTimeDelta;
+  uniform int iFrame;
+  uniform float uFireIntensity;
+  uniform vec2 uCamOffset;
+  uniform vec2 uPrevCamOffset;
+  uniform sampler2D iChannel0;
+  uniform sampler2D iChannel1;
+  uniform sampler2D iChannel2;
+  out vec4 fragColor;
+  ${commonCode}
+  ${bufferACode}
+  void main() { mainImage(fragColor, gl_FragCoord.xy); }
+`;
+
+const mainFsSource = `#version 300 es
+  precision highp float;
+  uniform vec3 iResolution;
+  uniform sampler2D iChannel0;
+  out vec4 fragColor;
+  float luminance(vec3 rgb) { return (rgb.r * 0.3) + (rgb.g * 0.59) + (rgb.b * 0.11); }
+  float tonemapOp(float v) { v = v * v; return sqrt(v / (1.0 + v)) * 1.02; }
+  vec3 tonemap(vec3 c) {
+    float lum = max(0.0001, luminance(c));
+    vec3 tc = vec3(tonemapOp(c.r), tonemapOp(c.g), tonemapOp(c.b));
+    return mix(tonemapOp(lum) * (c / lum), tc, min(1.0, 0.5 * lum));
+  }
+  void main() {
+    vec2 uv = gl_FragCoord.xy / iResolution.xy;
+    vec3 col = texture(iChannel0, uv).rgb;
+    col = tonemap(col * 1.20);
+    col = pow(max(vec3(0.0), col), vec3(1.0 / 2.2));
+    fragColor = vec4(col, 1.0);
+  }
+`;
+
+function compileShader(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { errorLog.textContent += gl.getShaderInfoLog(s) + '\n'; return null; }
+  return s;
+}
+function createProgram(vs, fs) {
+  const p = gl.createProgram(), v = compileShader(gl.VERTEX_SHADER, vs), f = compileShader(gl.FRAGMENT_SHADER, fs);
+  if (!v || !f) return null;
+  gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p); return p;
+}
+
+function createEucalyptusTextures() {
+  const S = 512;
+  const mkHash = (seed) => (x, y, fx, fy) => {
+    const ix = ((x % fx) + fx) % fx, iy = ((y % fy) + fy) % fy;
+    let n = Math.imul(ix + seed * 37, 374761393) + Math.imul(iy + seed * 19, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
+  const vNoise = (h, u, v, fx, fy) => {
+    const x = u * fx, y = v * fy;
+    const x0 = Math.floor(x), y0 = Math.floor(y), tx = x - x0, ty = y - y0;
+    const su = tx * tx * (3 - 2 * tx), sv = ty * ty * (3 - 2 * ty);
+    return (h(x0, y0, fx, fy) * (1 - su) + h(x0 + 1, y0, fx, fy) * su) * (1 - sv)
+         + (h(x0, y0 + 1, fx, fy) * (1 - su) + h(x0 + 1, y0 + 1, fx, fy) * su) * sv;
+  };
+  const uploadTex = (data) => {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return tex;
+  };
+
+  const h1 = mkHash(17), hWarp = mkHash(53), barkData = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    const wx = (vNoise(hWarp, u, v, 6, 4) - 0.5) * 0.085;
+    const wy = (vNoise(hWarp, u + 0.37, v + 0.19, 6, 6) - 0.5) * 0.060;
+    const uw = (u + wx + 1) % 1, vw = (v + wy + 1) % 1;
+    let f = vNoise(h1, uw, vw, 12, 4) * 0.42
+          + vNoise(h1, uw, vw, 24, 8) * 0.28
+          + vNoise(h1, uw, vw, 48, 16) * 0.18
+          + vNoise(h1, uw, vw, 96, 36) * 0.12;
+    const crossCheck = vNoise(hWarp, u, v, 18, 22);
+    f = f * (0.76 + 0.36 * crossCheck);
+    const b = Math.min(255, Math.max(0, Math.round(f * 255)));
+    const p = (y * S + x) * 4;
+    barkData[p] = b; barkData[p + 1] = Math.round(b * 0.95); barkData[p + 2] = Math.round(b * 0.90); barkData[p + 3] = 255;
+  }
+
+  const h2 = mkHash(97), rockData = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    const f = vNoise(h2, u, v, 8, 8) * 0.44
+            + vNoise(h2, u, v, 16, 16) * 0.28
+            + vNoise(h2, u, v, 32, 32) * 0.16
+            + vNoise(h2, u, v, 64, 64) * 0.08
+            + vNoise(h2, u, v, 128, 128) * 0.04;
+    const b = Math.min(255, Math.max(0, Math.round(f * 255)));
+    const p = (y * S + x) * 4;
+    rockData[p] = b; rockData[p + 1] = Math.round(b * 0.94); rockData[p + 2] = Math.round(b * 0.88); rockData[p + 3] = 255;
+  }
+
+  return { barkTex: uploadTex(barkData), rockTex: uploadTex(rockData) };
+}
+
+let bufferAProgram, mainProgram, quadBuffer, woodTex, rockTex, fboA, texA, fboB, texB, uLocA = {}, uLocM = {};
+
+function setupFboTex(tex, w, h) {
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  const internalFormat = floatLinearExt ? gl.RGBA32F : gl.RGBA16F;
+  const type = floatLinearExt ? gl.FLOAT : gl.HALF_FLOAT;
+  gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, gl.RGBA, type, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+
+function resizeCanvas() {
+  if (!gl || !texA) return;
+  const scale = Math.min(window.devicePixelRatio || 1, 1.4) * 0.84;
+  const w = Math.max(320, Math.floor(window.innerWidth * scale));
+  const h = Math.max(240, Math.floor(window.innerHeight * scale));
+  canvas.width = w; canvas.height = h;
+  setupFboTex(texA, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, fboA); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texA, 0);
+  setupFboTex(texB, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, fboB); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texB, 0);
+}
+
+if (gl) {
+  bufferAProgram = createProgram(vsSource, bufferAFsSource);
+  mainProgram = createProgram(vsSource, mainFsSource);
+  quadBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+
+  const textures = createEucalyptusTextures();
+  woodTex = textures.barkTex; rockTex = textures.rockTex;
+  fboA = gl.createFramebuffer(); texA = gl.createTexture();
+  fboB = gl.createFramebuffer(); texB = gl.createTexture();
+  ['iResolution','iTime','iTimeDelta','iFrame','uFireIntensity','uCamOffset','uPrevCamOffset','iChannel0','iChannel1','iChannel2'].forEach(k => {
+    uLocA[k] = bufferAProgram && gl.getUniformLocation(bufferAProgram, k);
+  });
+  ['iResolution','iChannel0'].forEach(k => { uLocM[k] = mainProgram && gl.getUniformLocation(mainProgram, k); });
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+}
+
+// =====================================================================
+// 2. BORDERLESS RADIAL CONSTELLATION & CAMERA / EMBER COUPLING
+// =====================================================================
+const radialLayer = document.getElementById('radial-layer');
+const noteModal = document.getElementById('note-modal');
+const soundLabel = document.getElementById('sound-label');
+
+const ITEMS = [
+  { key: 'ground', el: document.getElementById('item-ground'), deg: 184, rScale: 1.00, fire: 0.68, camYaw: -0.32, href: 'what-the-fire-left.html' },
+  { key: 'aerial', el: document.getElementById('item-aerial'), deg:  -8, rScale: 1.02, fire: 1.24, camYaw:  0.34, href: 'red-sky.html' },
+  { key: 'note',   el: document.getElementById('item-note'),   deg: 128, rScale: 0.96, fire: 0.90, camYaw: -0.14, action: () => noteModal.classList.add('open') },
+  { key: 'sound',  el: document.getElementById('item-sound'),  deg:  52, rScale: 0.96, fire: 0.96, camYaw:  0.14, action: () => toggleSound() }
+];
+
+function layoutRadialItems() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const cx = vw * 0.5, cy = vh * 0.54;
+  const compact = vw < 760;
+  const rx = compact ? vw * 0.24 : Math.min(vw * 0.23, 270);
+  const ry = compact ? vh * 0.30 : Math.min(vh * 0.34, 265);
+
+  for (const it of ITEMS) {
+    let rad = it.deg * Math.PI / 180;
+    if (compact) {
+      if (it.key === 'ground') rad = 148 * Math.PI / 180;
+      else if (it.key === 'aerial') rad = 32 * Math.PI / 180;
+      else if (it.key === 'note') rad = 112 * Math.PI / 180;
+      else if (it.key === 'sound') rad = 68 * Math.PI / 180;
+    }
+    it.el.style.left = `${(cx + Math.cos(rad) * rx * it.rScale).toFixed(1)}px`;
+    it.el.style.top = `${(cy + Math.sin(rad) * ry * it.rScale).toFixed(1)}px`;
+  }
+}
+window.addEventListener('resize', layoutRadialItems);
+layoutRadialItems();
+
+const ui = {
+  activeKey: null,
+  targetFire: 0.92, curFire: 0.92,
+  targetYawNudge: 0,
+  dragOrbitX: 0, dragOrbitY: 0,
+  parallaxX: 0, parallaxY: 0,
+  camX: 0, camY: 0, prevCamX: 0, prevCamY: 0,
+  dragging: false, lastX: 0, lastY: 0
+};
+
+function setActive(key) {
+  ui.activeKey = key;
+  radialLayer.classList.toggle('has-focus', !!key);
+  let matched = null;
+  for (const it of ITEMS) {
+    const on = it.key === key;
+    it.el.classList.toggle('is-active', on);
+    if (on) matched = it;
+  }
+  ui.targetFire = matched ? matched.fire : 0.92;
+  ui.targetYawNudge = matched ? matched.camYaw : 0;
+}
+
+for (const it of ITEMS) {
+  it.el.addEventListener('mouseenter', () => setActive(it.key));
+  it.el.addEventListener('mouseleave', () => setActive(null));
+  if (it.action) it.el.addEventListener('click', it.action);
+}
+
+canvas.addEventListener('mousedown', e => {
+  ui.dragging = true; ui.lastX = e.clientX; ui.lastY = e.clientY;
+  document.body.classList.add('is-dragging');
+});
+window.addEventListener('mouseup', () => {
+  if (!ui.dragging) return;
+  ui.dragging = false;
+  document.body.classList.remove('is-dragging');
+});
+window.addEventListener('mousemove', e => {
+  if (noteModal.classList.contains('open')) return;
+  const cx = window.innerWidth * 0.5, cy = window.innerHeight * 0.5;
+  ui.parallaxX = ((e.clientX - cx) / Math.max(1, cx)) * 0.20;
+  ui.parallaxY = -((e.clientY - cy) / Math.max(1, cy)) * 0.12;
+  if (ui.dragging) {
+    ui.dragOrbitX += (e.clientX - ui.lastX) * 0.0065;
+    ui.dragOrbitY = Math.max(-0.22, Math.min(0.62, ui.dragOrbitY + (e.clientY - ui.lastY) * 0.004));
+    ui.lastX = e.clientX; ui.lastY = e.clientY;
+  }
+});
+
+window.addEventListener('wheel', e => {
+  if (noteModal.classList.contains('open')) return;
+  setActive(e.deltaY > 0 ? 'aerial' : 'ground');
+}, { passive: true });
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { noteModal.classList.remove('open'); setActive(null); return; }
+  if (noteModal.classList.contains('open')) return;
+  if (e.key === 'ArrowLeft') setActive('ground');
+  else if (e.key === 'ArrowRight') setActive('aerial');
+  else if (e.key === 'Enter' && ui.activeKey) {
+    const it = ITEMS.find(x => x.key === ui.activeKey);
+    if (it && it.href) window.location.href = it.href;
+    else if (it && it.action) it.action();
+  }
+});
+
+document.getElementById('btn-note-close').addEventListener('click', () => noteModal.classList.remove('open'));
+noteModal.addEventListener('click', e => { if (e.target === noteModal) noteModal.classList.remove('open'); });
+
+let audioCtx = null, audioOn = false, masterGain = null;
+function toggleSound() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  if (!audioCtx) {
+    audioCtx = new AC();
+    masterGain = audioCtx.createGain(); masterGain.gain.value = 0.0001; masterGain.connect(audioCtx.destination);
+    const len = audioCtx.sampleRate * 2, b = audioCtx.createBuffer(1, len, audioCtx.sampleRate), ch = b.getChannelData(0);
+    let lp = 0; for (let i = 0; i < len; i++) { lp = lp * 0.96 + (Math.random() * 2 - 1) * 0.04; ch[i] = lp * 2.2; }
+    const src = audioCtx.createBufferSource(); src.buffer = b; src.loop = true;
+    const filt = audioCtx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 220;
+    src.connect(filt); filt.connect(masterGain); src.start();
+    setInterval(() => {
+      if (!audioOn || !audioCtx || audioCtx.state !== 'running' || Math.random() > 0.34 * ui.curFire) return;
+      const t = audioCtx.currentTime, cb = audioCtx.createBuffer(1, 220, audioCtx.sampleRate), cd = cb.getChannelData(0);
+      for (let i = 0; i < 220; i++) cd[i] = (Math.random() * 2 - 1) * Math.exp(-i / 30);
+      const ns = audioCtx.createBufferSource(), bp = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+      ns.buffer = cb; bp.type = 'bandpass'; bp.frequency.value = 1400 + Math.random() * 2400;
+      g.gain.value = (0.032 + Math.random() * 0.072) * ui.curFire;
+      ns.connect(bp); bp.connect(g); g.connect(masterGain); ns.start(t);
+    }, 120);
+  }
+  audioOn = !audioOn;
+  if (audioOn) { audioCtx.resume(); masterGain.gain.setTargetAtTime(0.42, audioCtx.currentTime, 0.35); }
+  else { masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25); }
+  soundLabel.textContent = audioOn ? 'Sound · On' : 'Sound · Off';
+  document.getElementById('item-sound').classList.toggle('is-on', audioOn);
+}
+
+// =====================================================================
+// 3. MAIN RENDER LOOP
+// =====================================================================
+let frame = 0, lastTime = 0;
+
+function render(now) {
+  requestAnimationFrame(render);
+  const time = now * 0.001;
+  const dt = Math.min(0.05, Math.max(0.001, time - lastTime));
+  lastTime = time;
+
+  ui.curFire += (ui.targetFire - ui.curFire) * Math.min(1, 3.0 * dt);
+  ui.prevCamX = ui.camX; ui.prevCamY = ui.camY;
+  ui.camX += (ui.dragOrbitX + ui.parallaxX + ui.targetYawNudge - ui.camX) * Math.min(1, 5.2 * dt);
+  ui.camY += (ui.dragOrbitY + ui.parallaxY - ui.camY) * Math.min(1, 5.2 * dt);
+
+  if (!gl || !bufferAProgram || !mainProgram) return;
+
+  const readTex = (frame % 2 === 0) ? texA : texB;
+  const writeFbo = (frame % 2 === 0) ? fboB : fboA;
+  const displayTex = (frame % 2 === 0) ? texB : texA;
+
+  gl.useProgram(bufferAProgram);
+  const posLocA = gl.getAttribLocation(bufferAProgram, 'position');
+  gl.enableVertexAttribArray(posLocA);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+  gl.vertexAttribPointer(posLocA, 2, gl.FLOAT, false, 0, 0);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, writeFbo);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+
+  gl.uniform3f(uLocA.iResolution, canvas.width, canvas.height, 1.0);
+  gl.uniform1f(uLocA.iTime, time);
+  gl.uniform1f(uLocA.iTimeDelta, dt);
+  gl.uniform1i(uLocA.iFrame, frame);
+  gl.uniform1f(uLocA.uFireIntensity, ui.curFire);
+  gl.uniform2f(uLocA.uCamOffset, ui.camX, ui.camY);
+  gl.uniform2f(uLocA.uPrevCamOffset, ui.prevCamX, ui.prevCamY);
+
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, readTex); gl.uniform1i(uLocA.iChannel0, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, woodTex); gl.uniform1i(uLocA.iChannel1, 1);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, rockTex); gl.uniform1i(uLocA.iChannel2, 2);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+  gl.useProgram(mainProgram);
+  const posLocM = gl.getAttribLocation(mainProgram, 'position');
+  gl.enableVertexAttribArray(posLocM);
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+  gl.vertexAttribPointer(posLocM, 2, gl.FLOAT, false, 0, 0);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.uniform3f(uLocM.iResolution, canvas.width, canvas.height, 1.0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, displayTex); gl.uniform1i(uLocM.iChannel0, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+  frame++;
+}
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
