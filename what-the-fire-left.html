@@ -10,6 +10,20 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Jersey+25&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
+    @font-face {
+  font-family: 'Jersey 25';
+  src: url('./Jersey25-Regular.ttf');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('./Inter-Variable.ttf');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
     *, *::before, *::after { user-select: none; -webkit-user-select: none; box-sizing: border-box; border-radius: 0 !important; }
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #090808; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; color: #d8dcdf; -webkit-font-smoothing: antialiased; }
     h1, h2, p { margin: 0; }
@@ -1706,16 +1720,18 @@ void main(){
   vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(p,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w;
 }`;
 const beamFireFS = `precision highp float; varying vec2 vUv; varying vec4 vParam; varying vec3 vW,vN; uniform float uTime,uIntensity; ${GLSL_NOISE}
+float fbm3Fast(vec3 p){ return n3(p)*0.64 + n3(p*2.18+vec3(11.3,5.7,7.1))*0.36; }
 void main(){
   if(uIntensity<=0.015) discard;
+  float camD=length(cameraPosition-vW); if(camD>186.0) discard;
   float viewFade=smoothstep(0.05,0.34,abs(dot(normalize(vN),normalize(cameraPosition-vW)))); if(viewFade<0.01) discard;
   float y=vUv.y, endFade=smoothstep(0.0,0.16,vParam.z);
-  float gust=0.70+0.52*fbm2(vW.xz*0.055-vec2(0.75,-0.58)*uTime*0.46);
-  float activeP=smoothstep(0.24,0.76,fbm3(vec3(vW.x*0.50,vW.y*0.24-uTime*0.16,vW.z*0.50)+vec3(vParam.w*0.07))*vParam.y*gust);
+  float gust=0.70+0.52*(n2(vW.xz*0.055-vec2(0.75,-0.58)*uTime*0.46)*0.65+n2(vW.xz*0.12-vec2(0.75,-0.58)*uTime*0.46+vec2(17.3,9.2))*0.35);
+  float activeP=smoothstep(0.24,0.76,fbm3Fast(vec3(vW.x*0.50,vW.y*0.24-uTime*0.16,vW.z*0.50)+vec3(vParam.w*0.07))*vParam.y*gust);
   vec3 flowP=vec3(vW.x*1.18,vW.y*0.88-uTime*2.65,vW.z*1.18);
-  float wA=fbm3(flowP*0.82)-0.5, wB=fbm3(flowP*1.62+vec3(4.3,-uTime*1.05,2.7))-0.5;
+  float wA=n3(flowP*0.82)-0.5, wB=n3(flowP*1.62+vec3(4.3,-uTime*1.05,2.7))-0.5;
   vec3 wp=flowP+vec3(wA*1.42,wB*0.96,-wA*1.28);
-  float turb=fbm3(wp*1.38), fine=n3(wp*3.85-vec3(0.0,uTime*3.8,0.0));
+  float turb=fbm3Fast(wp*1.38), fine=n3(wp*3.85-vec3(0.0,uTime*3.8,0.0));
   float body=activeP*(0.24+0.94*turb+0.30*fine)-y*(1.04-0.20*gust);
   float det=smoothstep(0.64,0.88,turb*0.68+fine*0.32)*smoothstep(0.22,0.65,activeP)*smoothstep(0.10,0.32,y)*(1.0-smoothstep(0.42,0.96,y));
   float fuel=clamp((body*1.95+det*0.34)*smoothstep(0.0,0.045,y)*endFade*uIntensity,0.0,1.45);
@@ -1728,7 +1744,7 @@ void main(){
   col=mix(col,vec3(4.05,2.10,0.24),smoothstep(0.54,0.88,temp));
   col=mix(col,vec3(5.60,4.70,2.85),smoothstep(0.88,1.28,temp));
   col=mix(col,vec3(0.052,0.046,0.044),sootZ*0.78);
-  gl_FragColor=vec4(mix(col,vec3(0.64,0.66,0.68),smoothstep(60.0,185.0,length(cameraPosition-vW))),alpha);
+  gl_FragColor=vec4(mix(col,vec3(0.64,0.66,0.68),smoothstep(60.0,185.0,camD)),alpha);
 }`;
 
 const smolderSmokeVS = `attribute float aSeed; varying vec2 vUv; varying float vSeed; varying vec3 vW,vN; uniform float uTime;
@@ -1739,34 +1755,38 @@ void main(){
 }`;
 const smolderSmokeFS = `precision highp float; varying vec2 vUv; varying float vSeed; varying vec3 vW,vN; uniform float uTime; ${GLSL_NOISE}
 void main(){
+  float camD=length(cameraPosition-vW); if(camD>182.0) discard;
   float vF=smoothstep(0.08,0.42,abs(dot(normalize(vN),normalize(cameraPosition-vW)))); float y=vUv.y, cx=(vUv.x-0.5)*2.0;
-  float n1=fbm3(vec3(vW.x*0.75,vW.y*0.55-uTime*0.68,vW.z*0.75)+vSeed);
+  vec3 sp=vec3(vW.x*0.75,vW.y*0.55-uTime*0.68,vW.z*0.75)+vSeed;
+  float n1=n3(sp)*0.65+n3(sp*2.12+vec3(11.3,5.7,7.1))*0.35;
   float a=(1.0-smoothstep(0.15,mix(0.42,0.96,y),abs(cx+(n1-0.5)*(0.45+0.9*y))))*smoothstep(0.0,0.14,y)*(1.0-smoothstep(0.45,1.0,y))*smoothstep(0.28,0.78,n1)*vF*0.26;
   if(a<0.008) discard;
   vec3 col=mix(vec3(0.48,0.52,0.56),vec3(0.68,0.70,0.73),y*0.6+n1*0.4);
-  gl_FragColor=vec4(mix(col,vec3(0.64,0.66,0.68),smoothstep(55.0,180.0,length(cameraPosition-vW))), a);
+  gl_FragColor=vec4(mix(col,vec3(0.64,0.66,0.68),smoothstep(55.0,180.0,camD)), a);
 }`;
 
 const volSmokeVS = `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const volSmokeFS = `precision highp float; varying vec3 vW; uniform float uTime,uDensity,uFireGlow; uniform vec3 uBoxCenter,uBoxHalf,uOrigin,uWindTilt; ${GLSL_NOISE}
+float fbm3Smoke(vec3 p){ return n3(p)*0.65 + n3(p*2.12+vec3(11.3,5.7,7.1))*0.35; }
 void main(){
   if(uDensity<=0.01) discard;
   vec3 ro=cameraPosition, rd=normalize(vW-ro), invD=1.0/(rd+vec3(rd.x>=0.0?1e-5:-1e-5,rd.y>=0.0?1e-5:-1e-5,rd.z>=0.0?1e-5:-1e-5));
   vec3 t0=(uBoxCenter-uBoxHalf-ro)*invD, t1=(uBoxCenter+uBoxHalf-ro)*invD, tminV=min(t0,t1), tmaxV=max(t0,t1);
   float tNear=max(0.0,max(tminV.x,max(tminV.y,tminV.z))), tFar=min(tmaxV.x,min(tmaxV.y,tmaxV.z));
   if(tFar<=tNear || tNear>188.0) discard;
-  float dtS=min(tFar-tNear,72.0)/28.0, jit=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(0.06711,0.00583))+fract(uTime*7.1)));
+  float dtS=min(tFar-tNear,72.0)/16.0, jit=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(0.06711,0.00583))+fract(uTime*7.1)));
   vec3 acc=vec3(0.0); float tr=1.0;
-  for(int i=0;i<28;i++){
+  for(int i=0;i<16;i++){
     vec3 p=ro+rd*(tNear+(float(i)+jit)*dtS), rel=p-uOrigin; float h=rel.y; if(h<-1.0) continue;
-    float hf=clamp(h/(uBoxHalf.y*1.95),0.0,1.0), rad=mix(uBoxHalf.x*0.24,uBoxHalf.x*0.78,pow(max(hf,1e-4),0.72));
-    float dAx=length(rel.xz-uWindTilt.xz*pow(max(hf,1e-4),1.15)*(uBoxHalf.x*1.15))/max(0.5,rad); if(dAx>1.35) continue;
-    float bil=1.0-abs(fbm3(p*0.135-vec3(uWindTilt.x*uTime*0.55,uTime*0.72,uWindTilt.z*uTime*0.55))*2.0-1.0);
+    float hf=clamp(h/(uBoxHalf.y*1.95),0.0,1.0); if(hf>0.99) continue;
+    float rad=mix(uBoxHalf.x*0.24,uBoxHalf.x*0.78,pow(max(hf,1e-4),0.72));
+    float dAx=length(rel.xz-uWindTilt.xz*pow(max(hf,1e-4),1.15)*(uBoxHalf.x*1.15))/max(0.5,rad); if(dAx>1.25) continue;
+    float bil=1.0-abs(fbm3Smoke(p*0.135-vec3(uWindTilt.x*uTime*0.55,uTime*0.72,uWindTilt.z*uTime*0.55))*2.0-1.0);
     float dens=clamp((1.12-dAx-(1.0-bil)*0.58)*smoothstep(0.0,0.14,hf)*(1.0-smoothstep(0.68,1.0,hf))*1.85,0.0,1.0)*uDensity;
     if(dens>0.014){
       vec3 soot=mix(vec3(0.025,0.024,0.026),vec3(0.21,0.205,0.215),clamp(0.28+0.55*bil+hf*0.22-dAx*0.18,0.0,1.0));
       soot+=vec3(1.0,0.36,0.06)*exp(-max(h,0.0)*0.18)*(1.0-clamp(dAx*0.7,0.0,1.0))*uFireGlow*(0.45+0.55*bil);
-      float a=1.0-exp(-dens*0.24*dtS); acc+=tr*soot*a; tr*=(1.0-a); if(tr<0.02) break;
+      float a=1.0-exp(-dens*0.24*dtS); acc+=tr*soot*a; tr*=(1.0-a); if(tr<0.025) break;
     }
   }
   float outA=clamp(1.0-tr,0.0,1.0); if(outA<0.006) discard;
@@ -1776,6 +1796,7 @@ void main(){
 const pixelSortWallVS = `varying vec2 vUv; varying vec3 vW; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const pixelSortWallFS = `precision highp float; varying vec2 vUv; varying vec3 vW; uniform float uTime,uGlitchSpeed,uFreeze; ${GLSL_NOISE}
 void main(){
+  if(length(cameraPosition-vW)>188.0) discard;
   float t=mix(uTime*uGlitchSpeed,4.2,uFreeze), cF=floor(vUv.x*340.0), cM=floor(vUv.x*92.0), cB=floor(vUv.x*26.0);
   float rF=h2(vec2(cF,11.3)), rM=h2(vec2(cM,37.7)), rB=h2(vec2(cB,71.1));
   float ridge=0.52+0.17*sin(vUv.x*6.283+0.6)+0.15*n2(vec2(vUv.x*5.2,1.2))+0.18*(rB-0.5);
@@ -1813,6 +1834,7 @@ void main(){
 }`;
 const horizGlitchFS = `precision highp float; varying vec2 vUv; varying vec3 vW,vN; uniform float uTime,uAmp,uFreeze,uLayer; ${GLSL_NOISE}
 void main(){
+  if(length(cameraPosition-vW)>188.0) discard;
   float t=mix(uTime*uAmp,3.6,uFreeze), y=vUv.y, x=vUv.x;
   float rowF=floor(y*230.0), rowM=floor(y*62.0), rowB=floor(y*16.0);
   float rF=h2(vec2(rowF,13.7+uLayer*19.3)), rM=h2(vec2(rowM,41.3+uLayer*7.1)), rB=h2(vec2(rowB,83.1));
@@ -6764,6 +6786,39 @@ function syncVolSmokeSide(mesh, u) {
 
 let _lastSunX = 1e9, _lastSunY = 1e9, _lastSunZ = 1e9, _lastShadowKey = -1;
 let _frameCount = 0, _lastZoneText = '', _lastHoverEx = null;
+let adaptiveScaler = null;
+function createAdaptiveScaler(rend, onSoftRender) {
+  const gl = rend.getContext();
+  const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+  const gpuStr = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+  const isSw = /SwiftShader|Software|llvmpipe/i.test(gpuStr);
+  const isWin = /Win/i.test(navigator.platform || navigator.userAgent || '');
+  const nativeMax = Math.min(window.devicePixelRatio || 1, 2);
+  const maxDpr = isSw ? 0.75 : (isWin ? Math.min(nativeMax, 1.5) : nativeMax);
+  const minDpr = isSw ? 0.65 : 0.85;
+  let curDpr = isSw ? 0.75 : maxDpr, emaMs = 16.7, cd = 1.6, lastMs = performance.now();
+  rend.setPixelRatio(curDpr);
+  if (isSw && onSoftRender) onSoftRender();
+  return {
+    resize(w, h) { rend.setPixelRatio(curDpr); rend.setSize(w, h, false); },
+    tick(dt, active) {
+      const now = performance.now(), rawMs = now - lastMs; lastMs = now;
+      if (!active || rawMs > 250 || rawMs < 2) return;
+      emaMs = emaMs * 0.92 + rawMs * 0.08;
+      cd -= dt;
+      if (cd > 0) return;
+      let next = curDpr;
+      if (emaMs > 26.5 && curDpr > minDpr) next = Math.max(minDpr, +(curDpr - 0.15).toFixed(2));
+      else if (emaMs < 18.0 && curDpr < maxDpr) next = Math.min(maxDpr, +(curDpr + 0.10).toFixed(2));
+      if (next !== curDpr) {
+        curDpr = next;
+        rend.setPixelRatio(curDpr);
+        rend.setSize(window.innerWidth, window.innerHeight, false);
+        cd = 1.1;
+      }
+    }
+  };
+}
 const _topSpots = [null, null, null, null], _topD2 = [Infinity, Infinity, Infinity, Infinity];
 const _rayCenter = { x: 0, y: 0 };
 
@@ -6779,7 +6834,9 @@ function init() {
 
   renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  adaptiveScaler = createAdaptiveScaler(renderer, () => {
+    showToast('Chrome is using CPU rendering — enable Graphics Acceleration in Settings for smooth FPS', 6500);
+  });
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
@@ -6843,7 +6900,7 @@ function init() {
   const cc = $('canvas-container');
   if (cc) cc.classList.add('ready');
 
-  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); if (adaptiveScaler) adaptiveScaler.resize(window.innerWidth, window.innerHeight); else renderer.setSize(window.innerWidth, window.innerHeight); });
   animate();
 }
 
@@ -6856,8 +6913,10 @@ let lastBoundaryWarn = 0;
 
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
   _frameCount++;
+  if (!state.entered && (_frameCount & 1) === 1) return;
+  const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
+  if (adaptiveScaler) adaptiveScaler.tick(dt, state.entered && !state.activeModal);
 
   if (tourState.active) {
     if (!tourState.paused && !tourState.finished) {
